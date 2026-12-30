@@ -18,11 +18,11 @@ There are two compose files: `docker-compose.yml` **builds the image** from this
 
 ```bash
 cp .env.example .env      # set the first administrator's email and password, and MEDIA_DIR
-docker compose up -d --build
+docker compose up -d
 ```
 
 Open `http://localhost:8000` (or the `AUR_PORT` from `.env`) and sign in with the user from `.env`; **change the password** under *Account*. That user is only created while there
-are no users. `.env` already points `AUR_IMAGE` at the published image: `docker compose up -d` (without `--build`) downloads it instead of building.
+are no users. `.env` already points `AUR_IMAGE` at the published image, so this downloads it; add `--build` to build it from this code instead.
 
 ### What to adjust the first time
 
@@ -450,7 +450,7 @@ Every preset id and setting (trackers, UNIT3D and game ids, templates, language 
 
 ```bash
 git pull
-docker compose up -d --build       # with a published image: docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d      # building from this code instead: docker compose up -d --build
 ```
 
 This **restarts the container**: do it when no jobs are running. Unfinished

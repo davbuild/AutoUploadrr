@@ -1,6 +1,6 @@
 # AutoUploadrr: one container with the API and the panel. Quick start:
 #   cp .env.example .env      (set the first admin's email and password)
-#   docker compose up -d --build
+#   docker compose up -d          (downloads the published image; add --build to build this code)
 # then open http://localhost:8000. Every setting below can be changed from .env; see the README.
 
 services:

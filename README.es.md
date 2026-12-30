@@ -18,11 +18,11 @@ Hay dos composes: `docker-compose.yml` **construye la imagen** desde este códig
 
 ```bash
 cp .env.example .env      # edita el correo y la contraseña del primer administrador, y MEDIA_DIR
-docker compose up -d --build
+docker compose up -d
 ```
 
 Abre `http://localhost:8000` (o el `AUR_PORT` de `.env`) y entra con el usuario de `.env`; **cambia la contraseña** en *Cuenta*. Ese usuario solo se crea mientras no
-haya ninguno. `.env` ya apunta `AUR_IMAGE` a la imagen publicada: `docker compose up -d` (sin `--build`) la descarga en vez de construirla.
+haya ninguno. `.env` ya apunta `AUR_IMAGE` a la imagen publicada, así que esto la descarga; añade `--build` para construirla desde este código.
 
 ### Qué ajustar la primera vez
 
@@ -450,7 +450,7 @@ Todos los ids y ajustes predefinidos (trackers, ids de UNIT3D y de juegos, plant
 
 ```bash
 git pull
-docker compose up -d --build       # con imagen publicada: docker compose pull && docker compose up -d
+docker compose pull && docker compose up -d      # para construirla desde este código: docker compose up -d --build
 ```
 
 Esto **reinicia el contenedor**: hazlo cuando no haya trabajos en curso. Los trabajos
