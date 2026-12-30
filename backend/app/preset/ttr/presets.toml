@@ -1,0 +1,6 @@
+name = "TTR"
+order = 10
+base_url = "https://torrenteros.org"
+games = false
+name_template = "{title} {movie_year} {tvtag} {resolution} {source} {type} {dual} {audio_spec} {hdr} {codec} {languages}"
+name_template_disc = "{title} {movie_year} {tvtag} {resolution} {source} {type} {hdr} {codec} {dual} {audio_spec} {languages}"

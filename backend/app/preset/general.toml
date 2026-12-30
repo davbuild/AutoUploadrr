@@ -1,0 +1,126 @@
+# Presets of the application. The code only reads this folder:
+#
+#   preset/general.toml          this file: what every tracker shares, the general settings of a new installation and the UNIT3D ids
+#   preset/<tracker>/presets.toml  one folder per tracker
+#
+# To add a tracker, create preset/xyz/presets.toml with these two lines (without the '# '); nothing else has to change:
+#
+#   name = "XYZ"                             # short name, not repeated
+#   base_url = "https://tracker.example"
+#
+# Everything else is optional; what you leave out takes [tracker_shared] and the UNIT3D ids below:
+#   order = 30                               # position in the panel (lower goes first)
+#   default = true                           # ticked in "New job" (none is, unless it says so)
+#   games = false                            # does not take games
+#   name_template = "{title} {year} ..."     # also name_template_disc and name_template_game
+#   name_style = "dots"                      # or any other tracker setting: it replaces the shared one
+#   [category_ids]                           # ids the site numbers differently (also type_ids, resolution_ids,
+#   movie = 5                                # game_category_ids, game_type_ids). Each table replaces the whole one,
+#   tv = 6                                   # and goes after all the other lines.
+#
+# No account data here: API keys, announce URLs (they carry the passkey) and user names are typed in the panel.
+# Changes apply after rebuilding the image, to new installations. One that has already saved settings keeps its own.
+
+# Signature of every upload: the global signatures and each tracker's own. It has to stay above the first [section].
+# The image is docs/signature.png, loaded from GitHub by the tracker's visitors, so it only shows while the repository is public.
+signature = """
+[center][url=https://github.com/davbuild/autouploadrr][img=420]https://raw.githubusercontent.com/davbuild/autouploadrr/main/docs/signature.png[/img][/url]
+[b]🌱 ¿Te ha servido? Déjalo sembrando: el siguiente también te lo agradecerá 🌱[/b][/center]"""
+
+
+# ====================================================================================================
+# SHARED BY ALL TRACKERS
+# ====================================================================================================
+
+[tracker_shared]
+name_style = "spaces"
+description_template = "{trailer}\n{screenshots}"
+
+# How a language is written in a name, by MediaInfo language.
+[tracker_shared.language_codes]
+es = "ESP"
+es-es = "ESP"
+es-419 = "LAT"
+es-mx = "LAT"
+es-ar = "LAT"
+es-co = "LAT"
+es-cl = "LAT"
+es-us = "LAT"
+es-la = "LAT"
+ca = "CAT"
+eu = "EUS"
+gl = "GAL"
+en = "ING"
+fr = "FRA"
+de = "ALE"
+it = "ITA"
+pt = "POR"
+ja = "JAP"
+ko = "COR"
+zh = "CHI"
+cmn = "CHI"
+yue = "CHI"
+ru = "RUS"
+nl = "HOL"
+sv = "SUE"
+da = "DAN"
+no = "NOR"
+nb = "NOR"
+fi = "FIN"
+pl = "POL"
+tr = "TUR"
+ar = "ARA"
+he = "HEB"
+hi = "HIN"
+th = "TAI"
+el = "GRI"
+cs = "CHE"
+hu = "HUN"
+ro = "RUM"
+uk = "UCR"
+vi = "VIE"
+id = "IND"
+
+
+# ====================================================================================================
+# GENERAL SETTINGS OF A NEW INSTALLATION (what is not listed keeps the application's default)
+# With use_global_sigs on, the global signature is what gets uploaded, whatever a tracker's own says.
+# ====================================================================================================
+
+[general]
+screenshot_width = 600
+add_trailer = true
+dupe_similarity = 80
+size_tolerance = 1
+description_template = "{trailer}\n{screenshots}"
+image_hosts = ["imgbox", "pixhost"]   # tried in order; only hosts that need no key (imgbb is added with its key)
+use_global_sigs = true                # the four global signatures take `signature`
+name_templates_from = "NOBS"          # the general name templates, also what "Fill in the recommended order" writes, are that tracker's
+
+
+# ====================================================================================================
+# UNIT3D STOCK IDS (every tracker starts with these)
+# ====================================================================================================
+
+[unit3d.category_ids]
+movie = 1
+tv = 2
+
+[unit3d.type_ids]
+"Full Disc" = 1
+"Remux" = 2
+"Encode" = 3
+"WEB-DL" = 4
+"WEBRip" = 5
+"HDTV" = 6
+
+[unit3d.resolution_ids]
+"4320p" = 1
+"2160p" = 2
+"1080p" = 3
+"1080i" = 4
+"720p" = 5
+"576p" = 6
+"576i" = 7
+"480p" = 8
+"480i" = 9

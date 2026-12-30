@@ -30,6 +30,7 @@ from app.api import uploads as uploads_api
 from app.config import Settings, get_settings
 from app.db import init_db, session_scope
 from app.orm import Role, User
+from app.presets import seed_defaults
 from app.ratelimit import RateLimiter
 from app.runner import JobRunner
 from app.security import hash_password
@@ -74,6 +75,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         restore.apply_pending(settings.data_dir)       # a restore staged from the panel takes effect before the database opens
         init_db(settings)
         bootstrap_admin(settings)
+        if settings.seed_defaults:
+            seed_defaults()   # only while nothing has been saved, with or without users
         app.state.runner = JobRunner(settings)
         await app.state.runner.start()
         app.state.bot = TelegramBot(app)

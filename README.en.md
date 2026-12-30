@@ -34,9 +34,9 @@ are no users. To use a published image instead of building one, set `AUR_IMAGE` 
 Then connect everything else in the panel under *Settings*. Recommended order:
 
 1. **TMDb** (API key): metadata, posters and searches.
-2. **Image hosts** for the screenshots (the first one that works is used; see [Known limits](#known-limits)).
+2. **Image hosts** (imgbox and Pixhost, which need no key, are already there) for the screenshots (the first one that works is used; see [Known limits](#known-limits)).
 3. **qBittorrent**: address, user and password. It must see the files at the same path as the app.
-4. **Trackers** (UNIT3D): address and API key; the **Test** button checks the key without uploading anything. Tick the default ones.
+4. **Trackers** (UNIT3D): a new installation already has the trackers of [`preset`](backend/app/preset) with their address, templates and the AutoUploadrr signature (change or remove it under *Settings → General*, global signatures); type your API key and announce URL in each (with **Edit**), or add others. Each needs an address and API key; the **Test** button checks the key without uploading anything. Tick the default ones.
 5. Optional: **Radarr/Sonarr** (see [below](#notify-radarr-and-sonarr)) and **Telegram**.
 
 You can also upload or paste your Uploadrr `config.py` (it is read as data, never executed) and almost everything is filled in.
@@ -436,7 +436,10 @@ Each entry has user, IP address (the real one if you set `AUR_TRUSTED_PROXIES`) 
 | `AUR_MAX_UPLOAD_GB` | Maximum size of a video uploaded from the browser (default 50; 0 = no limit) |
 | `AUR_RATE_LIMIT_PER_MINUTE` | API requests per minute from one address (default 1200; 0 = no limit) |
 | `AUR_WORKERS` | Simultaneous jobs |
+| `AUR_SEED_DEFAULTS` | `false` so a new installation starts empty, without the preset trackers, templates and hosts (default `true`) |
 | `MEDIA_DIR` | Host folder mounted at `/media` |
+
+Every preset id and setting (trackers, UNIT3D and game ids, templates, language codes, signature and general settings) lives in the [`backend/app/preset`](backend/app/preset) folder: [`general.toml`](backend/app/preset/general.toml) and one subfolder with its `presets.toml` per tracker (adding one only takes creating its folder). It applies to new installations and to trackers added afterwards; what is already saved in the panel does not change.
 
 ## Updating
 

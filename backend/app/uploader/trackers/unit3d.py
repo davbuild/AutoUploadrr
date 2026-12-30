@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.presetdata import PRESETS
 from app.uploader.description import final_description
 from app.uploader.games import GAME_GROUPS, group_of
 from app.uploader.mediainfo import content_size
@@ -25,7 +26,9 @@ from app.uploader.naming import describe_scope, is_standard_definition
 from app.uploader.retry import TRANSIENT_STATUS, TrackerUnavailable
 from app.uploader.trackers.base import Tracker
 
-STOCK_TYPE_IDS = {"Full Disc": 1, "Remux": 2, "Encode": 3, "WEB-DL": 4, "WEBRip": 5, "HDTV": 6}
+STOCK_CATEGORY_IDS: dict[str, int] = PRESETS["unit3d"]["category_ids"]
+STOCK_TYPE_IDS: dict[str, int] = PRESETS["unit3d"]["type_ids"]
+STOCK_RESOLUTION_IDS: dict[str, int] = PRESETS["unit3d"]["resolution_ids"]
 LEGACY_TYPE_IDS = {"BluRay": 2, "Encode": 3, "WEB-DL": 4, "WEBRip": 5, "HDTV": 6}
 
 
@@ -70,8 +73,8 @@ class Unit3dConfig(BaseModel):
     # a same-TMDb release whose size is within size_tolerance percent. Filled from the global settings.
     dupe_similarity: int = 100
     size_tolerance: float = 0
-    # UNIT3D stock ids; a site that renumbers them overrides these per tracker.
-    category_ids: dict[str, int] = {"movie": 1, "tv": 2}
+    # UNIT3D stock ids (the preset folder); a site that renumbers them overrides these per tracker.
+    category_ids: dict[str, int] = dict(STOCK_CATEGORY_IDS)
     # Games. Category: by group ("arcade", "consolas", "pc"), with "game" as the one used when the group has no id.
     # Type: by platform key ("PS4", "SNES"...), with "Game" as the fallback. Empty = this tracker has no game ids yet.
     game_category_ids: dict[str, int] = {}
@@ -79,10 +82,7 @@ class Unit3dConfig(BaseModel):
     games: bool | None = None   # takes games; None = decided by whether it has game ids
     game_groups: dict[str, str] = {}   # platform key -> group, for the ones this tracker files differently from the usual
     type_ids: dict[str, int] = dict(STOCK_TYPE_IDS)
-    resolution_ids: dict[str, int] = {
-        "4320p": 1, "2160p": 2, "1080p": 3, "1080i": 4, "720p": 5,
-        "576p": 6, "576i": 7, "480p": 8, "480i": 9,
-    }
+    resolution_ids: dict[str, int] = dict(STOCK_RESOLUTION_IDS)
 
     def accepts_games(self) -> bool:
         return bool(self.game_category_ids) if self.games is None else self.games

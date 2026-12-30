@@ -34,9 +34,9 @@ El `docker-compose.yml` ya viene listo: un servicio, un volumen `aur-data` para 
 Después, en el panel, *Ajustes* es donde se conecta lo demás. Orden recomendado:
 
 1. **TMDb** (clave de API): fichas, carátulas y búsquedas.
-2. **Hosts de imágenes** para las capturas (el primero que funcione se usa; ver [Límites conocidos](#límites-conocidos)).
+2. **Hosts de imágenes** (ya vienen imgbox y Pixhost, sin clave) para las capturas (el primero que funcione se usa; ver [Límites conocidos](#límites-conocidos)).
 3. **qBittorrent**: dirección, usuario y contraseña. Debe ver los archivos en la misma ruta que la app.
-4. **Trackers** (UNIT3D): dirección y API key; el botón **Probar** comprueba la clave sin subir nada. Marca cuáles van por defecto.
+4. **Trackers** (UNIT3D): una instalación nueva ya trae los trackers de [`preset`](backend/app/preset) con su dirección, sus plantillas y la firma de AutoUploadrr (cámbiala o quítala en *Ajustes → General → Firmas globales*); pon en cada uno tu API key y tu URL de announce (con **Editar**), o añade otros. Para cada uno, dirección y API key; el botón **Probar** comprueba la clave sin subir nada. Marca cuáles van por defecto.
 5. Opcional: **Radarr/Sonarr** (ver [más abajo](#avisar-a-radarr-y-sonarr)) y **Telegram**.
 
 También puedes subir o pegar tu `config.py` de Uploadrr (se lee como datos, nunca se ejecuta) y se rellena casi todo.
@@ -436,7 +436,10 @@ Cada entrada lleva usuario, dirección IP (la real si configuraste `AUR_TRUSTED_
 | `AUR_MAX_UPLOAD_GB` | Tamaño máximo de un vídeo subido desde el navegador (por defecto 50; 0 = sin límite) |
 | `AUR_RATE_LIMIT_PER_MINUTE` | Peticiones por minuto que puede hacer una misma dirección a la API (por defecto 1200; 0 = sin límite) |
 | `AUR_WORKERS` | Trabajos simultáneos |
+| `AUR_SEED_DEFAULTS` | `false` para que una instalación nueva empiece vacía, sin los trackers, plantillas y hosts predefinidos (por defecto `true`) |
 | `MEDIA_DIR` | Carpeta del equipo montada en `/media` |
+
+Todos los ids y ajustes predefinidos (trackers, ids de UNIT3D y de juegos, plantillas, códigos de idioma, firma y ajustes generales) están en la carpeta [`backend/app/preset`](backend/app/preset): [`general.toml`](backend/app/preset/general.toml) y una subcarpeta con su `presets.toml` por cada tracker (para añadir uno basta con crear la suya). Se aplica a instalaciones nuevas y a trackers que añadas después; lo ya guardado en el panel no cambia.
 
 ## Actualizar
 

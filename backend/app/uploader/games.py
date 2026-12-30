@@ -12,6 +12,8 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.presetdata import NOBS_GAME_IDS
+
 # Cartridge / unambiguous console formats: a file with one of these is a game without being told.
 GAME_EXTS_AUTO = (
     ".chd", ".gdi", ".scummvm", ".nes", ".fds", ".sfc", ".smc", ".gba", ".gb", ".gbc", ".n64", ".z64", ".v64",
@@ -341,15 +343,5 @@ def group_of(overrides: dict[str, str], platform_key: str | None) -> str:
     return overrides.get(platform_key or "") or DEFAULT_GROUPS.get(platform_key or "", "")
 
 
-# Ids NOBS uses (read from its type table on 2026-11-09 by Singularity). A starting point to fill in a tracker's settings, never applied
-# on its own: ids differ between sites and change.
-NOBS_PRESET: dict[str, dict] = {
-    "game_category_ids": {"game": 3, "arcade": 3, "consolas": 9, "pc": 10},
-    "game_type_ids": {
-        "SCUMMVM": 14, "PC": 16, "PS1": 17, "PS2": 18, "PS3": 19, "PS4": 20, "PS5": 21, "PSP": 22, "VITA": 23, "SWITCH": 24,
-        "XBOX": 25, "X360": 26, "XONE": 27, "XSX": 28, "GC": 29, "WII": 30, "WIIU": 31, "DC": 32, "SATURN": 33, "SEGACD": 34,
-        "PCECD": 35, "NES": 36, "SNES": 37, "N64": 38, "GB": 39, "GBC": 40, "GBA": 41, "NDS": 42, "SMS": 43, "MD": 44,
-        "GG": 45, "PCE": 46, "NEOGEO": 47, "ARCADE": 48, "A2600": 49,
-    },
-    "game_groups": {},
-}
+# Ids NOBS uses (preset/nobs). A starting point to fill in a tracker's settings, never applied on its own: ids differ between sites.
+NOBS_PRESET: dict[str, dict] = NOBS_GAME_IDS

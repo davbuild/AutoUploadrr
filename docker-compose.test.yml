@@ -23,6 +23,7 @@ services:
       AUR_BOOTSTRAP_ADMIN_PASSWORD: test-password-123
       AUR_UPLOAD_DIR: /media
       AUR_MEDIA_ROOTS: '["/media"]'
+      AUR_SEED_DEFAULTS: "false"           # only the fake tracker
       TMDB_API_KEY: ${TMDB_API_KEY:-}            # optional: configure.py saves it if you export it; it is never written to the repo
     volumes:
       - app-data:/data

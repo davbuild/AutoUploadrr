@@ -27,9 +27,7 @@ const EMPTY_TRACKER: TrackerForm = {
   banned_groups: "", name_pattern: "", scene_names: false, name_style: "dots", description_template: "",
   name_template: "", name_template_disc: "", name_template_game: "", language_codes: "",
   screenshot_width: "0", screenshot_links: true, require_direct_images: false, forbidden_file_chars: false, use_general_name: true,
-  category_ids: toRows({ movie: 1, tv: 2 }),
-  type_ids: toRows({ "Full Disc": 1, Remux: 2, Encode: 3, "WEB-DL": 4, WEBRip: 5, HDTV: 6 }),
-  resolution_ids: toRows({ "4320p": 1, "2160p": 2, "1080p": 3, "1080i": 4, "720p": 5, "576p": 6, "576i": 7, "480p": 8, "480i": 9 }),
+  category_ids: toRows({}), type_ids: toRows({}), resolution_ids: toRows({}),   // filled from s.stock_ids (the preset folder)
   game: EMPTY_GAME, games: false,
   api_key_set: false, announce_set: false,
 };
@@ -119,7 +117,7 @@ export function Trackers({ s, onChange, onError }: { s: SettingsView; onChange: 
     <section className="card">
       <div className="row set-row-mb">
         <h3>{t("Trackers")}</h3><span className="spacer" />
-        <button type="button" className="ghost" onClick={() => setF({ ...EMPTY_TRACKER })}>{t("+ Añadir tracker")}</button>
+        <button type="button" className="ghost" onClick={() => setF({ ...EMPTY_TRACKER, category_ids: toRows(s.stock_ids.category_ids), type_ids: toRows(s.stock_ids.type_ids), resolution_ids: toRows(s.stock_ids.resolution_ids) })}>{t("+ Añadir tracker")}</button>
       </div>
       {s.trackers.length === 0 ? <p className="muted">{t("Ninguno configurado.")}</p> : (
         <div className="table-wrap"><table>

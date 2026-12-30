@@ -58,6 +58,7 @@ export interface SettingsView {
   game_platforms: { key: string; name: string; default_group: string }[];
   game_group_labels: Record<string, string>;
   game_preset: GamePreset;
+  stock_ids: Record<"category_ids" | "type_ids" | "resolution_ids", Record<string, number>>;
   igdb_configured: boolean;
   igdb_client_id: string;
   image_hosts: { kind: string; api_key_set: boolean; needs_key: boolean }[];

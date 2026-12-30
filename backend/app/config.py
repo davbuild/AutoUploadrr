@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     trusted_proxies: list[str] = []
     bootstrap_admin_email: str | None = None
     bootstrap_admin_password: str | None = None
+    seed_defaults: bool = True  # a new installation starts with the settings of presets.py (no account data)
 
     @field_validator("trusted_proxies")
     @classmethod

@@ -9,21 +9,14 @@ from __future__ import annotations
 
 import re
 
+from app.presetdata import RECOMMENDED_NAMES
 from app.uploader.models import AudioTrack, MediaKind, MediaMetadata
 from app.uploader.naming import is_standard_definition
 
-# Order for Encode, WEB-DL, WEBRip and HDTV.
-NOBS_WEB_TEMPLATE = ("{title} {aka} {year} {tvtag} {montage} {ratio} {hybrid} {repack} {resolution} {ds4k} {edition} {three_d} "
-                     "{source} {type} {audio} {hi10p} {hdr} {codec}-{group}")
-# Order for a full disc and a Remux.
-NOBS_DISC_TEMPLATE = ("{title} {aka} {year} {tvtag} {montage} {ratio} {hybrid} {repack} {resolution} {edition} {region} {three_d} "
-                      "{source} {type} {hi10p} {hdr} {codec} {audio}-{group}")
-NOBS_GAME_TEMPLATE = "{title} ({year}) [{platform}]"
-
-# What the button in Settings > General fills in; every template stays editable.
-NAME_TEMPLATE_DEFAULTS: dict[str, str] = {
-    "name_template": NOBS_WEB_TEMPLATE, "name_template_disc": NOBS_DISC_TEMPLATE, "name_template_game": NOBS_GAME_TEMPLATE,
-}
+# What the button in Settings > General fills in (the preset folder); every template stays editable.
+NAME_TEMPLATE_DEFAULTS: dict[str, str] = RECOMMENDED_NAMES
+NOBS_WEB_TEMPLATE, NOBS_DISC_TEMPLATE, NOBS_GAME_TEMPLATE = (
+    NAME_TEMPLATE_DEFAULTS[key] for key in ("name_template", "name_template_disc", "name_template_game"))
 
 NAME_PLACEHOLDERS: dict[str, str] = {
     "title": "título (el de España si lo hay)", "aka": "«AKA título original» si es distinto", "year": "año", "tvtag": "S01E05, S01E05E06, S01E05-08, S05",

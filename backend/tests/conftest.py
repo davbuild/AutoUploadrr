@@ -23,6 +23,12 @@ def cheap_password_hashing(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_preset_settings(monkeypatch):
+    """Tests start with no trackers and add the ones they need; test_presets.py turns this back on."""
+    monkeypatch.setenv("AUR_SEED_DEFAULTS", "false")
+
+
+@pytest.fixture(autouse=True)
 def offline_dns(monkeypatch):
     """Names never reach a real resolver: a runner without DNS would make every URL check wait for a timeout. IP literals and localhost
     still resolve for real, so the private-address checks are exercised."""

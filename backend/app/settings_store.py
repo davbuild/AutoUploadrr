@@ -7,6 +7,7 @@ from app.db import session_scope
 from app.notify import TelegramConfig
 from app.orm import KV
 from app.pathmaps import PathMap
+from app.presetdata import PRESETS
 from app.romm import RommConfig
 from app.security import decrypt_json, encrypt_json
 from app.uploader.config_import import ImportedConfig
@@ -155,7 +156,7 @@ def masked_view(settings: AppSettings) -> dict:
     return {
         "tmdb_configured": bool(settings.tmdb_api_key),
         "game_platforms": [{"key": key, "name": name, "default_group": DEFAULT_GROUPS.get(key, "")} for key, (name, _ids) in PLATFORMS.items()],
-        "game_group_labels": GROUP_LABELS, "game_preset": NOBS_PRESET,
+        "game_group_labels": GROUP_LABELS, "game_preset": NOBS_PRESET, "stock_ids": PRESETS["unit3d"],
         "game_variants": [{"key": key, "label": label} for key, label, _p in VARIANTS], "game_variants_skip": settings.game_variants_skip,
         "igdb_configured": bool(settings.igdb_client_id and settings.igdb_client_secret),
         "igdb_client_id": settings.igdb_client_id or "",
