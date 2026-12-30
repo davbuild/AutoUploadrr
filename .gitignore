@@ -1,0 +1,20 @@
+# secrets and local data: never commit
+/config.py
+*.env
+.env*
+!.env.example
+data/
+media/
+node_modules/
+frontend/dist/
+backend/.venv/
+__pycache__/
+.pytest_cache/
+.apt/
+.cache/
+playwright-report/
+test-results/
+test-env/media/
+
+# CodeGraph local index
+.codegraph/

@@ -1,0 +1,22 @@
+/* Layout helpers for the Search / NewJob / Dashboard / JobDetail pages. */
+.hint.job-flush, p.job-flush { margin: 0; }
+select.job-auto { width: auto; }
+input.job-grow { flex: 1; min-width: 180px; }
+.job-fill { min-width: 0; flex: 1; }
+.job-min0 { min-width: 0; }
+h3.job-heading { margin: 14px 0 8px; }
+h3.job-heading-first { margin-top: 0; }
+p.job-mt4 { margin: 4px 0 0; }
+p.job-mt6 { margin: 6px 0 0; }
+p.job-mt8 { margin: 8px 0 0; }
+p.job-mt10 { margin-top: 10px; }
+p.job-platforms { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+img.job-logo { border-radius: 5px; display: block; }
+.chip.job-chip-tight { padding: 3px; }
+.job-inline { display: inline-flex; gap: 4px; }
+.row.job-row-top { margin-top: 6px; }
+.row.job-row-flush { margin-bottom: 0; }
+.results li.job-result-item { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 4px 0; }
+p.job-toolbar { margin: 0 0 8px; text-align: right; }
+input.job-search { width: min(280px, 100%); }
+td.job-col-progress { min-width: 110px; }

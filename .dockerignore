@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+!.env.example
+data/
+media/
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+backend/tests
+test-env/
+docker-compose.test.yml

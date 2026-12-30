@@ -1,0 +1,51 @@
+# AutoUploadrr from a published image: no build, no .env needed. Copy it next to your other containers and adjust the marked lines:
+#   cp docker-compose.example.yml docker-compose.yml        (or paste the service into the compose of your *arr stack)
+#   mkdir -p config/autouploadrr
+#   chown 1000:1000 config/autouploadrr
+#   docker compose up -d
+# then open http://<your-machine>:8000. To build the image from the source instead, use docker-compose.yml.
+# The layout follows the usual *arr stack on a NAS: configuration in ./config/<app>, and the media folder mounted at the SAME path
+# inside the container as outside, like qBittorrent, Radarr and Sonarr, so seeding and importing find the files.
+
+services:
+  autouploadrr:
+    image: registry.example.com/you/autouploadrr:latest      # <- the image you published; pin a version (:0.4.0) to update on purpose
+    container_name: autouploadrr
+    restart: unless-stopped
+    init: true                  # reaps the ffmpeg child processes
+    stop_grace_period: 30s      # unfinished jobs resume by themselves on the next start
+    user: "1000:1000"           # <- user:group that can write to the media folder and to ./config/autouploadrr (like PUID/PGID)
+    ports:
+      - "8000:8000"             # use "127.0.0.1:8000:8000" to reach it only from this machine (behind your own HTTPS proxy)
+    environment:
+      TZ: Europe/Madrid
+      # First admin: created only while there are no users. Change the password in the panel afterwards.
+      AUR_BOOTSTRAP_ADMIN_EMAIL: admin@example.com                # <- change
+      AUR_BOOTSTRAP_ADMIN_PASSWORD: change-me-to-a-long-password  # <- change (write a "$" in it as "$$": compose reads $NAME as a variable)
+      # Browser uploads go to the `uploads` subfolder of AUR_UPLOAD_DIR. The folders the folders "upload an existing file" jobs may point at: inside the media mount below.
+      AUR_UPLOAD_DIR: /volume1/media                              # <- change
+      AUR_MEDIA_ROOTS: '["/volume1/media"]'                       # <- change
+      AUR_WORKERS: "2"          # simultaneous jobs
+      # Behind a reverse proxy: its address or network, so the login attempt limit sees each visitor's real address.
+      # AUR_TRUSTED_PROXIES: '["172.18.0.0/16"]'
+    volumes:
+      # Database, secret key, covers and work files. Back up all of it.
+      - ./config/autouploadrr:/data
+      # Your media, at the same path qBittorrent and Radarr/Sonarr see.
+      - /volume1/media:/volume1/media                             # <- change (both sides)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # In an *arr stack with a shared network, add it so the other containers reach the panel by name:
+    # networks:
+    #   - servarr
+
+# networks:
+#   servarr:
+#     external: true      # the network your stack already defines (compose project name + _servarr)

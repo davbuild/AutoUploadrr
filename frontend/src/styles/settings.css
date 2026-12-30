@@ -1,0 +1,23 @@
+/* Settings page (pages/Settings.tsx and pages/settings/*) */
+.set-h-first { margin-top: 0; }
+p.set-flush { margin: 0; }
+.row.set-row-flush { margin-bottom: 0; }
+.row.set-row-mb { margin-bottom: 8px; }
+.row.set-row-mt { margin-top: 8px; }
+.row.set-row-tight { flex-wrap: wrap; gap: 6px; }
+input.set-w160 { max-width: 160px; }
+input.set-w260 { max-width: 260px; }
+select.set-w-auto { width: auto; }
+input.set-search { width: min(260px, 100%); }
+td.set-nowrap { white-space: nowrap; }
+p.hint.set-hint-top6 { margin: 6px 0 0; }
+p.hint.set-hint-y8 { margin: 8px 0; }
+p.hint.set-hint-b8 { margin: 0 0 8px; }
+p.hint.set-hint-b10 { margin: 0 0 10px; }
+.chip.set-chip-gap { margin-left: 8px; }
+.chips.set-chips-mt { margin-top: 6px; }
+.notice.set-notice-mt { margin-top: 8px; }
+p.error.set-error-mt { margin-top: 8px; }
+.set-block { margin-top: 12px; }
+.set-grow { min-width: 0; flex: 1; }
+label.set-field-grow { flex: 1; min-width: 200px; }

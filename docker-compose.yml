@@ -1,0 +1,46 @@
+# AutoUploadrr: one container with the API and the panel. Quick start:
+#   cp .env.example .env      (set the first admin's email and password)
+#   docker compose up -d --build
+# then open http://localhost:8000. Every setting below can be changed from .env; see the README.
+
+services:
+  autouploadrr:
+    build: .
+    # AUR_IMAGE=<registry>/you/autouploadrr:0.4.0 uses a published image instead of building one here (then: docker compose pull)
+    image: ${AUR_IMAGE:-autouploadrr:latest}
+    container_name: autouploadrr
+    restart: unless-stopped
+    init: true                  # reaps the ffmpeg child processes
+    stop_grace_period: 30s      # time to stop cleanly; unfinished jobs resume by themselves on the next start
+    # The user that runs the app. It needs write access to the media folder and to the data folder below (AUR_DATA).
+    # On a NAS use the id of the user that owns your media, as with PUID/PGID in the other containers.
+    user: "${AUR_UID:-10001}:${AUR_GID:-10001}"
+    ports:
+      # AUR_BIND=127.0.0.1 leaves the panel reachable only from this machine (for example behind your own reverse proxy).
+      - "${AUR_BIND:-0.0.0.0}:${AUR_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      # Browser uploads are saved in an `uploads` subfolder of your media folder (mounted below), not into the Docker volume. AUR_UPLOAD_PATH moves them elsewhere.
+      AUR_UPLOAD_DIR: ${AUR_UPLOAD_PATH:-${AUR_MEDIA_PATH:-/media}}
+      # Folders where "upload an existing file" jobs may point (must be mounted below).
+      AUR_MEDIA_ROOTS: '["${AUR_MEDIA_PATH:-/media}", "/data/media"]'
+    volumes:
+      # Database, secret key, covers and work files. Back up all of it (see "Datos y copias de seguridad" in the README).
+      # AUR_DATA is the Docker volume `aur-data`, or a folder of yours (./config/autouploadrr) owned by AUR_UID:AUR_GID.
+      - ${AUR_DATA:-aur-data}:/data
+      # Your existing media. Mount it at the SAME path qBittorrent and Radarr/Sonarr see, so seeding and importing find the files:
+      # on a NAS that is usually the host path itself (MEDIA_DIR=/volume1/media and AUR_MEDIA_PATH=/volume1/media).
+      - ${MEDIA_DIR:-./media}:${AUR_MEDIA_PATH:-/media}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  aur-data:

@@ -1,0 +1,132 @@
+# A throwaway test environment: AutoUploadrr built from this checkout, plus Radarr, Sonarr, qBittorrent, and a fake UNIT3D tracker, all on one
+# network and one shared /media folder (so every program sees the same paths).
+#
+#   docker compose -f docker-compose.test.yml up -d --build        (the `setup` service then connects everything by itself)
+#   docker compose -f docker-compose.test.yml logs setup          (what it did, and what is still missing)
+#
+# It is separate from the real one (other project name, ports and volumes) and holds no real data. The keys below are made-up test values.
+# Details: test-env/README.md
+
+name: aur-test
+
+x-media: &media ./test-env/media:/media
+
+services:
+  autouploadrr:
+    build: .
+    image: autouploadrr:test
+    container_name: aur-test-app
+    ports:
+      - "8010:8000"
+    environment:
+      AUR_BOOTSTRAP_ADMIN_EMAIL: test@example.com
+      AUR_BOOTSTRAP_ADMIN_PASSWORD: test-password-123
+      AUR_UPLOAD_DIR: /media
+      AUR_MEDIA_ROOTS: '["/media"]'
+      TMDB_API_KEY: ${TMDB_API_KEY:-}            # optional: configure.py saves it if you export it; it is never written to the repo
+    volumes:
+      - app-data:/data
+      - *media
+      - ./test-env:/test-env:ro
+    depends_on:
+      tracker:
+        condition: service_started
+
+  # Connects AutoUploadrr to the tracker, qBittorrent, Radarr and Sonarr once the app is healthy, then exits. Run it again with
+  # `docker compose -f docker-compose.test.yml run --rm setup [--rename] [--auto]` (for instance after Radarr/Sonarr finished starting).
+  setup:
+    image: python:3.12-slim-bookworm
+    container_name: aur-test-setup
+    restart: "no"
+    entrypoint: ["python", "/test-env/configure.py"]       # so `run --rm setup --rename` passes the option to the script
+    environment:
+      PANEL: http://autouploadrr:8000
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
+      WAIT_FOR_ARR: "180"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./test-env:/test-env:ro
+      - *media                                  # it creates the library folders in the shared /media
+    depends_on:
+      autouploadrr:
+        condition: service_healthy
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: aur-test-radarr
+    environment:
+      PUID: "10001"                              # the same user as AutoUploadrr, so both can write the shared folder
+      PGID: "10001"
+      TZ: UTC
+      RADARR__AUTH__APIKEY: 0123456789abcdef0123456789abcde1
+      RADARR__AUTH__METHOD: External
+      RADARR__AUTH__REQUIRED: DisabledForLocalAddresses
+    volumes:
+      - radarr-config:/config
+      - *media
+    ports:
+      - "17878:7878"
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: aur-test-sonarr
+    environment:
+      PUID: "10001"
+      PGID: "10001"
+      TZ: UTC
+      SONARR__AUTH__APIKEY: 0123456789abcdef0123456789abcde2
+      SONARR__AUTH__METHOD: External
+      SONARR__AUTH__REQUIRED: DisabledForLocalAddresses
+    volumes:
+      - sonarr-config:/config
+      - *media
+    ports:
+      - "18989:8989"
+
+  # Puts qBittorrent's test settings in place (user admin / password adminadmin) every time the stack starts, so a volume from an earlier run
+  # cannot keep an older configuration.
+  qbittorrent-seed:
+    image: python:3.12-slim-bookworm
+    container_name: aur-test-qbit-seed
+    restart: "no"
+    command: >
+      sh -c "mkdir -p /config/qBittorrent && cp -f /seed/qBittorrent.conf /config/qBittorrent/qBittorrent.conf && chown -R 10001:10001 /config"
+    volumes:
+      - qbittorrent-config:/config
+      - ./test-env/qbittorrent:/seed:ro
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: aur-test-qbit
+    environment:
+      PUID: "10001"
+      PGID: "10001"
+      TZ: UTC
+      WEBUI_PORT: "8080"
+    volumes:
+      - qbittorrent-config:/config
+      - *media
+    ports:
+      - "18081:8080"
+    depends_on:
+      qbittorrent-seed:
+        condition: service_completed_successfully
+
+  # A stand-in for a UNIT3D tracker: answers the calls AutoUploadrr makes, keeps what is uploaded and lists it on its home page.
+  tracker:
+    image: python:3.12-slim-bookworm
+    container_name: aur-test-tracker
+    command: python /stub/server.py
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PUBLIC_URL: http://localhost:18099
+    volumes:
+      - ./test-env/tracker-stub:/stub:ro
+    ports:
+      - "18099:8099"
+
+volumes:
+  app-data:
+  radarr-config:
+  sonarr-config:
+  qbittorrent-config:

@@ -1,0 +1,47 @@
+/* platforms: a row of big rounded logos, the chosen ones lit */
+.news-platforms { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 14px; margin-bottom: 6px; scrollbar-width: thin; }
+.news-platforms button { flex: none; padding: 0; width: 64px; height: 64px; border-radius: 14px; overflow: hidden; background: var(--surface-2); border: 2px solid transparent; opacity: .45; transition: opacity .15s, border-color .15s; }
+.news-platforms button:hover { opacity: .8; }
+.news-platforms button[aria-pressed="true"] { opacity: 1; }
+.news-platforms button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.news-platforms img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.news-platforms span { font-size: 11px; padding: 4px; color: var(--muted); }
+
+/* filters: plain text tabs and inline selects, no box */
+.news-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; padding: 10px 0 14px; border-bottom: 1px solid var(--border-soft); }
+.news-tabs { display: flex; gap: 20px; }
+.news-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 6px 0; color: var(--muted); font-size: 18px; font-weight: 700; }
+.news-tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.news-filters select { width: auto; background: transparent; border: 0; color: var(--text); font-size: 15px; padding: 6px 4px; cursor: pointer; }
+.news-filters .ghost { border: 0; color: var(--muted); }
+
+/* timeline: a line down the left with a dot and a tag per day */
+.news-day { position: relative; margin: 0; padding: 20px 0 0 32px; }
+.news-day::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.news-day h3 { position: relative; margin: 0 0 14px; font-size: 15px; }
+.news-day h3::before { content: ""; position: absolute; left: -32px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--muted); }
+.news-day h3 span { position: relative; display: inline-block; padding: 4px 10px; border-radius: 4px; background: var(--text); color: var(--bg); font-weight: 600; text-transform: capitalize; }
+.news-day h3 span::before { content: ""; position: absolute; left: -7px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 0; border-right-color: var(--text); }
+
+.news-group { margin-bottom: 26px; }
+.news-group > header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.news-group > header img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
+.news-group > header span { color: var(--text); font-size: 16px; }
+
+.news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 210px)); gap: 14px; }
+.news-poster { position: relative; display: block; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--surface-2); aspect-ratio: 2 / 3; text-align: left; }
+.news-poster:hover { border-color: var(--border); }
+.news-poster[aria-expanded="true"] { border-color: var(--accent); }
+.news-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.news-poster .noimg { display: grid; place-items: center; height: 100%; padding: 10px; text-align: center; color: var(--muted); font-size: 14px; }
+.news-poster .badge { position: absolute; bottom: 0; padding: 3px 10px; font-size: 13px; font-weight: 500; }
+.news-poster .offer { left: 0; background: #f9d9de; color: #b0162b; border-top-right-radius: 6px; }
+.news-poster .season { right: 0; background: var(--accent); color: var(--accent-ink); border-top-left-radius: 6px; }
+.news-poster.have img { opacity: .55; }
+.news-poster .have-mark { position: absolute; top: 0; left: 0; padding: 3px 10px; font-size: 13px; font-weight: 600; border-bottom-right-radius: 6px; background: #1f7a3d; color: #fff; }
+.news-poster .have-mark.library { background: #1d5fa8; }
+.news-poster .have-mark.job { background: #8a6a12; }
+.news-detail { margin-top: 14px; padding: 14px; border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface); }
+.news-detail .row { align-items: center; flex-wrap: wrap; }
+
+.news-title { margin: 0 8px 0 0; font-size: 20px; }
