@@ -1,30 +1,56 @@
 # syntax=docker/dockerfile:1
 
 # ---- 1. build the panel -------------------------------------------------------------------
-FROM node:22-alpine AS web
+# The panel is static files: build it once, on the machine that builds, whatever the image is for.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-# ---- 2. backend + built panel in one image -------------------------------------------------
-FROM python:3.12-slim-bookworm
+# ---- 2. Python dependencies ---------------------------------------------------------------
+FROM python:3.12-slim-bookworm AS base
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never \
     PATH="/srv/backend/.venv/bin:$PATH" \
     AUR_DATA_DIR=/data
+
+# amd64 and arm64 have ready-made wheels for every dependency. The other architectures compile some of them (cryptography and bcrypt
+# are Rust), so only their builder gets the compilers. Nothing of it reaches the final image.
+FROM base AS builder-amd64
+FROM base AS builder-arm64
+
+FROM base AS compiler
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential autoconf automake libtool pkg-config libffi-dev libssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=rust:1-slim-bookworm /usr/local/rustup /usr/local/rustup
+COPY --from=rust:1-slim-bookworm /usr/local/cargo /usr/local/cargo
+ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo PATH="/usr/local/cargo/bin:$PATH"
+
+FROM compiler AS builder-arm
+FROM compiler AS builder-386
+FROM compiler AS builder-ppc64le
+
+FROM builder-${TARGETARCH} AS deps
+RUN pip install --no-cache-dir "uv>=0.5,<0.6"
+WORKDIR /srv/backend
+COPY backend/pyproject.toml backend/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+# ---- 3. backend + built panel in one image -------------------------------------------------
+FROM base
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg libmediainfo0v5 \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=ghcr.io/astral-sh/uv:0.5 /uv /usr/local/bin/uv
 
 WORKDIR /srv/backend
-COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+COPY --from=deps /srv/backend /srv/backend
 COPY backend/app ./app
 COPY LICENSE NOTICE /srv/
 COPY --from=web /web/dist /srv/frontend/dist
