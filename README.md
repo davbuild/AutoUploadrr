@@ -1,499 +1,501 @@
 # AutoUploadrr
 
-**Español** · [English](README.en.md)
+[Español](README.es.md) · **English**
 
-Panel web para preparar y publicar releases en trackers UNIT3D a partir de archivos que ya tienes:
-metadatos de TMDb, capturas, MediaInfo, `.torrent`, subida y siembra en qBittorrent. Todo en un contenedor.
+[![downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgithub.com%2Fipitio%2Fbackage%2Fraw%2Findex%2Fdavbuild%2FAutoUploadrr%2Fautouploadrr.json&query=%24.downloads&label=downloads&logo=docker&logoColor=white)](https://github.com/davbuild/AutoUploadrr/pkgs/container/autouploadrr)
 
-## Arranque
+A web panel that prepares releases and publishes them to UNIT3D trackers from files you already have:
+TMDb metadata, screenshots, MediaInfo, `.torrent`, upload and seeding in qBittorrent. All in one container.
 
-Necesitas Docker con Compose. El contenedor lleva todo (API, panel, `ffmpeg`, MediaInfo); qBittorrent, Radarr y Sonarr son opcionales y los pones tú.
-Hay dos composes: `docker-compose.yml` **construye la imagen** desde este código (lo que se describe a continuación), y
-[`docker-compose.example.yml`](docker-compose.example.yml) usa una **imagen ya publicada**, sin `build` ni `.env` (ver [el ejemplo de NAS](#en-un-nas-junto-a-radarr-sonarr-y-qbittorrent-ejemplo-synology)).
+## Getting started
+
+You need Docker with Compose. The container has everything (API, panel, `ffmpeg`, MediaInfo); qBittorrent, Radarr and Sonarr are optional and you provide them.
+There are two compose files: `docker-compose.yml` **builds the image** from this code (described below), and
+[`docker-compose.example.yml`](docker-compose.example.yml) uses an **already published image**, with no `build` and no `.env` (see [the NAS example](#on-a-nas-next-to-radarr-sonarr-and-qbittorrent-synology-example)).
 
 ```bash
-cp .env.example .env      # edita el correo y la contraseña del primer administrador, y MEDIA_DIR
+cp .env.example .env      # set the first administrator's email and password, and MEDIA_DIR
 docker compose up -d --build
 ```
 
-Abre `http://localhost:8000` (o el `AUR_PORT` de `.env`) y entra con el usuario de `.env`; **cambia la contraseña** en *Cuenta*. Ese usuario solo se crea mientras no
-haya ninguno. Para usar una imagen ya publicada en vez de construirla, pon `AUR_IMAGE` en `.env`.
+Open `http://localhost:8000` (or the `AUR_PORT` from `.env`) and sign in with the user from `.env`; **change the password** under *Account*. That user is only created while there
+are no users. To use a published image instead of building one, set `AUR_IMAGE` in `.env`.
 
-### Qué ajustar la primera vez
+### What to adjust the first time
 
-El `docker-compose.yml` ya viene listo: un servicio, un volumen `aur-data` para los datos y tu carpeta de medios montada en `/media`. Lo que casi siempre toca cambiar está en `.env`:
+`docker-compose.yml` is ready to use: one service, an `aur-data` volume for the data and your media folder mounted at `/media`. What you usually need to change is in `.env`:
 
-| Variable | Qué poner |
+| Variable | What to set |
 |---|---|
-| `AUR_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | El primer administrador |
-| `MEDIA_DIR` / `AUR_MEDIA_PATH` | La carpeta de tu equipo con los vídeos (por defecto `./media`) y la ruta donde se monta (`/media`). **Debe ser la misma ruta que ve qBittorrent**, para que pueda sembrar; en un NAS, [mira el ejemplo](#en-un-nas-junto-a-radarr-sonarr-y-qbittorrent-ejemplo-synology) |
-| `AUR_UPLOAD_PATH` | Los archivos subidos desde el navegador se guardan en su subcarpeta `uploads` (por defecto `AUR_MEDIA_PATH`) |
-| `AUR_DATA` / `AUR_UID` / `AUR_GID` | Datos de la app: el volumen `aur-data` o una carpeta tuya (`./config/autouploadrr`), y el usuario y grupo que ejecutan la app (por defecto 10001) |
-| `AUR_PORT` / `AUR_BIND` | Puerto del panel, y `127.0.0.1` si solo lo vas a abrir desde esa máquina o detrás de un proxy |
+| `AUR_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | The first administrator |
+| `MEDIA_DIR` / `AUR_MEDIA_PATH` | The folder on your machine with the videos (default `./media`) and the path it is mounted at (`/media`). **It must be the same path qBittorrent sees**, so that it can seed; on a NAS, [see the example](#on-a-nas-next-to-radarr-sonarr-and-qbittorrent-synology-example) |
+| `AUR_UPLOAD_PATH` | Files uploaded from the browser are saved in its `uploads` subfolder (default `AUR_MEDIA_PATH`) |
+| `AUR_DATA` / `AUR_UID` / `AUR_GID` | The app's data: the `aur-data` volume or a folder of yours (`./config/autouploadrr`), and the user and group that run the app (default 10001) |
+| `AUR_PORT` / `AUR_BIND` | Panel port, and `127.0.0.1` if you only open it from that machine or behind a proxy |
 
-Después, en el panel, *Ajustes* es donde se conecta lo demás. Orden recomendado:
+Then connect everything else in the panel under *Settings*. Recommended order:
 
-1. **TMDb** (clave de API): fichas, carátulas y búsquedas.
-2. **Hosts de imágenes** (ya vienen imgbox y Pixhost, sin clave) para las capturas (el primero que funcione se usa; ver [Límites conocidos](#límites-conocidos)).
-3. **qBittorrent**: dirección, usuario y contraseña. Debe ver los archivos en la misma ruta que la app.
-4. **Trackers** (UNIT3D): una instalación nueva ya trae los trackers de [`preset`](backend/app/preset) con su dirección, sus plantillas y la firma de AutoUploadrr (cámbiala o quítala en *Ajustes → General → Firmas globales*); pon en cada uno tu API key y tu URL de announce (con **Editar**), o añade otros. Para cada uno, dirección y API key; el botón **Probar** comprueba la clave sin subir nada. Marca cuáles van por defecto.
-5. Opcional: **Radarr/Sonarr** (ver [más abajo](#avisar-a-radarr-y-sonarr)) y **Telegram**.
+1. **TMDb** (API key): metadata, posters and searches.
+2. **Image hosts** (imgbox and Pixhost, which need no key, are already there) for the screenshots (the first one that works is used; see [Known limits](#known-limits)).
+3. **qBittorrent**: address, user and password. It must see the files at the same path as the app.
+4. **Trackers** (UNIT3D): a new installation already has the trackers of [`preset`](backend/app/preset) with their address, templates and the AutoUploadrr signature (change or remove it under *Settings → General*, global signatures); type your API key and announce URL in each (with **Edit**), or add others. Each needs an address and API key; the **Test** button checks the key without uploading anything. Tick the default ones.
+5. Optional: **Radarr/Sonarr** (see [below](#notify-radarr-and-sonarr)) and **Telegram**.
 
-También puedes subir o pegar tu `config.py` de Uploadrr (se lee como datos, nunca se ejecuta) y se rellena casi todo.
+You can also upload or paste your Uploadrr `config.py` (it is read as data, never executed) and almost everything is filled in.
 
-### En un NAS junto a Radarr, Sonarr y qBittorrent (ejemplo Synology)
+### On a NAS next to Radarr, Sonarr and qBittorrent (Synology example)
 
-Lo normal es que cada aplicación monte las carpetas del NAS **en la misma ruta dentro y fuera del contenedor** (`/volume1/media:/volume1/media`) y que su configuración
-viva en `./config/<app>`. AutoUploadrr encaja igual: así qBittorrent siembra los archivos que prepara la app y Radarr/Sonarr los importan sin traducir rutas. En `.env`:
+Usually each application mounts the NAS folders **at the same path inside and outside the container** (`/volume1/media:/volume1/media`) and keeps its configuration
+in `./config/<app>`. AutoUploadrr fits the same way: qBittorrent seeds the files the app prepares and Radarr/Sonarr import them without path translation. In `.env`:
 
 ```bash
 MEDIA_DIR=/volume1/media
-AUR_MEDIA_PATH=/volume1/media       # misma ruta que ven qBittorrent, Radarr y Sonarr
-AUR_UPLOAD_PATH=/volume1/media                  # opcional; las subidas van a su subcarpeta uploads
-AUR_DATA=./config/autouploadrr                   # base de datos y clave secreta, junto a la configuración de tus otras apps
-AUR_UID=1000                                     # el usuario y el grupo que pueden escribir en esas carpetas (como PUID/PGID)
+AUR_MEDIA_PATH=/volume1/media       # the same path qBittorrent, Radarr and Sonarr see
+AUR_UPLOAD_PATH=/volume1/media                  # optional; uploads go to its uploads subfolder
+AUR_DATA=./config/autouploadrr                   # database and secret key, next to your other apps' configuration
+AUR_UID=1000                                     # the user and group that can write to those folders (like PUID/PGID)
 AUR_GID=1000
 ```
 
-Si prefieres no construir nada, [`docker-compose.example.yml`](docker-compose.example.yml) es un compose listo para usar con una **imagen publicada** (sin `build` ni `.env`),
-ya escrito con este estilo: cópialo como `docker-compose.yml` junto a tus otros contenedores, o pega su servicio en el compose de tu stack servarr (y activa su red `servarr`).
-Cambia las líneas marcadas con `<-`: el registro de la imagen, el usuario, el correo y la contraseña del primer administrador, y las rutas.
+If you would rather not build anything, [`docker-compose.example.yml`](docker-compose.example.yml) is a ready-made compose file for a **published image** (no `build`, no `.env`),
+written in this style: copy it as `docker-compose.yml` next to your other containers, or paste its service into your servarr stack's compose (and enable its `servarr` network).
+Change the lines marked with `<-`: the image registry, the user, the first administrator's email and password, and the paths.
 
-Antes de arrancar, crea la carpeta de datos y dale el dueño: `mkdir -p config/autouploadrr && chown 1000:1000 config/autouploadrr` (con `sudo` si hace falta). En el panel, qBittorrent
-(`http://qbittorrent:8080`, o la IP del NAS si va con `network_mode: host`) y las carpetas de biblioteca de Radarr y Sonarr (`/volume1/media/Peliculas` y `/Series`) se ponen con
-las mismas rutas que ya usan ellos. Los archivos nuevos los crea el usuario de la app con la máscara por defecto (`755`): si Radarr o qBittorrent corren con otro usuario y `UMASK=002`,
-dales permiso con el grupo (`chmod g+ws` o una ACL de Synology en la carpeta de medios) para que puedan escribir ahí.
+Before starting, create the data folder and give it an owner: `mkdir -p config/autouploadrr && chown 1000:1000 config/autouploadrr` (with `sudo` if needed). In the panel, set qBittorrent
+(`http://qbittorrent:8080`, or the NAS IP if it uses `network_mode: host`) and the Radarr and Sonarr library folders (`/volume1/media/Movies` and `/Series`) with
+the same paths they already use. New files are created by the app's user with the default mask (`755`): if Radarr or qBittorrent run as another user with `UMASK=002`,
+give them group permission (`chmod g+ws` or a Synology ACL on the media folder) so they can write there.
 
-### HTTPS y proxy inverso
+### HTTPS and reverse proxy
 
-El panel habla HTTP plano. Si lo abres fuera de tu red, ponle delante tu propio proxy con HTTPS (Caddy, Traefik, nginx…), publica el panel solo en local (`AUR_BIND=127.0.0.1`)
-e indica la dirección del proxy en `AUR_TRUSTED_PROXIES` (ver [Seguridad](#seguridad)). El panel no trae proxy propio.
+The panel speaks plain HTTP. If you open it outside your network, put your own HTTPS proxy in front (Caddy, Traefik, nginx…), publish the panel locally only (`AUR_BIND=127.0.0.1`)
+and set the proxy's address in `AUR_TRUSTED_PROXIES` (see [Security](#security)). The panel does not include a proxy.
 
-## Flujo de un trabajo
+## Life of a job
 
-En *Nuevo job* puedes pegar varias rutas, una por línea (hasta 50): se crea un trabajo por línea con las mismas
-opciones, y las que fallen se quedan en la lista para corregirlas.
+In *New job* you can paste several paths, one per line (up to 50): one job is created per line with the same
+options, and the ones that fail stay in the list so you can fix them.
 
-`Cola → Preparación → Revisión → Subida → Completado`
+`Queue → Preparation → Review → Upload → Completed`
 
-En la **Revisión** ves y corriges, antes de que nada llegue a un tracker: la ficha de TMDb, el tipo y la
-resolución, las capturas, el BBCode de la descripción (editable, con vista renderizada) y exactamente qué
-campos recibirá cada tracker, con los avisos que harían fallar la subida. Si la ficha de TMDb no es la buena (o no se
-encontró), la buscas por título con carátulas y eliges la correcta, o pegas su ID o URL. Un release sin ficha de TMDb se
-detiene siempre en revisión, aunque la hayas desactivado. Un trabajo `dry-run` prepara todo pero no sube nada.
+In **Review** you see and correct, before anything reaches a tracker: the TMDb entry, the type and
+resolution, the screenshots, the BBCode description (editable, with a rendered view) and exactly which
+fields each tracker will receive, with warnings for anything that would make the upload fail. If the TMDb entry is wrong (or none
+was found), search by title with posters and pick the right one, or paste its ID or URL. A release with no TMDb entry always
+stops at review, even if you turned review off. A `dry-run` job prepares everything but uploads nothing.
 
-**Plantillas de descripción:** en *Ajustes → General* (para todos) y en la ficha de cada tracker puedes escribir una plantilla BBCode con marcadores como `{title}`, `{year}`, `{overview}`, 
-`{poster}`, `{trailer}`, `{screenshots}`, `{resolution}`, `{tmdb_url}` o `{imdb_url}` (la lista completa sale en los Ajustes). Es lo que se genera cuando no escribes tú la descripción: 
-gana la plantilla del tracker, luego la general y, sin ninguna, el formato de siempre; lo que escribas a mano en la revisión manda sobre todas. Solo se sustituyen los marcadores conocidos 
-(un marcador mal escrito se rechaza al guardar) y los vacíos no dejan huecos. La firma del tracker se añade siempre al final.
+**Description templates:** in *Settings → General* (for all) and on each tracker's page you can write a BBCode template with placeholders such as `{title}`, `{year}`, `{overview}`,
+`{poster}`, `{trailer}`, `{screenshots}`, `{resolution}`, `{tmdb_url}` or `{imdb_url}` (the full list is shown in Settings). It is what gets generated when you do not write the description yourself:
+the tracker's template wins, then the general one and, with neither, the default format; whatever you type by hand in review overrides them all. Only known placeholders are replaced
+(a misspelled one is rejected on save) and empty ones leave no gaps. The tracker's signature is always added at the end.
 
-El **editor de BBCode** (en las plantillas y en la descripción de cada trabajo) tiene botones para negrita, cursiva, subrayado, tachado, centrar, enlace, imagen, vídeo de YouTube, cita, spoiler y lista
-(también `Ctrl+B`, `Ctrl+I` y `Ctrl+U`), un botón por cada marcador que lo inserta donde tienes el cursor, y una vista previa que rellena los marcadores con datos de ejemplo. El `{trailer}` se genera como
-`[center][youtube]ID[/youtube][/center]`, el vídeo de YouTube del tráiler de TMDb (si el tráiler no es de YouTube, queda un enlace).
+The **BBCode editor** (in the templates and in each job's description) has buttons for bold, italic, underline, strikethrough, centre, link, image, YouTube video, quote, spoiler and list
+(also `Ctrl+B`, `Ctrl+I` and `Ctrl+U`), one button per placeholder that inserts it at the cursor, and a preview that fills the placeholders with sample data. `{trailer}` becomes
+`[center][youtube]ID[/youtube][/center]`, the YouTube video of TMDb's trailer (if the trailer is not on YouTube, it stays a link).
 
-La descripción puede ser la misma para todos los trackers o distinta para alguno (casilla «Usar una descripción distinta
-solo para…»); la firma de cada tracker se añade siempre al final. Cada tracker puede tener sus reglas en *Ajustes → Editar*
-(capturas mínimas, descripción mínima, longitud máxima del nombre, IMDb obligatorio, **grupos prohibidos**, nombres **estilo scene** y un **formato obligatorio del nombre** como expresión regular) y se avisa en la revisión de las que un release incumpla.
-El **formato del nombre** de cada tracker puede ser con puntos (`Paper.Birds.2010.1080p.WEB-DL.DDP2.0.H.264`, el de siempre) o con espacios (`Paper Birds 2010 1080p WEB-DL DDP2.0 H.264`):
-solo cambia lo que recibe ese tracker (el nombre del release en el panel y el del archivo no se tocan), los puntos que forman parte de un valor (`2.0`, `5.1`, `H.264`) se conservan y las reglas del nombre se comprueban con el nombre ya cambiado.
+The description can be the same for every tracker or different for some (the checkbox to use a different description
+only for…); each tracker's signature is always added at the end. Each tracker can have its own rules under *Settings → Edit*
+(minimum screenshots, minimum description, maximum name length, IMDb required, **banned groups**, **scene-style** names and a **required name format** as a regular expression), and review warns about the ones a release breaks.
+Each tracker's **name format** can use dots (`Paper.Birds.2010.1080p.WEB-DL.DDP2.0.H.264`, the default) or spaces (`Paper Birds 2010 1080p WEB-DL DDP2.0 H.264`):
+it only changes what that tracker receives (the release name in the panel and the file name are untouched), dots that are part of a value (`2.0`, `5.1`, `H.264`) are kept, and the name rules are checked against the changed name.
 
-**Nombre por plantilla:** en *Ajustes → General → Plantilla del nombre* (para todos) o en la ficha de cada tracker se escribe el nombre con tu propio orden (`{title} {year} {resolution} {audio}…`), con una plantilla para Encode/WEB/HDTV, otra para disco y Remux y otra para juegos. **Rellenar con el orden recomendado** pone el de la guía de NOBS. La plantilla de un tracker manda sobre la general, y se puede desmarcar para que reciba el nombre de siempre. Las reglas de capturas y descripción se ajustan en cada tracker, y la revisión avisa de lo que las incumple (audio sin idioma, enlaces de capturas al visor, ficheros con caracteres prohibidos…).
+**Name from a template:** in *Settings → General → Name template* (for all) or on each tracker's page you write the name in your own order (`{title} {year} {resolution} {audio}…`), with one template for Encode/WEB/HDTV, another for disc and Remux and another for games. **Fill in the recommended order** uses the one from the NOBS guide. A tracker's template overrides the general one, and it can be unticked so that tracker gets the default name. Screenshot and description rules are set per tracker, and review warns about whatever breaks them (audio with no language, screenshot links pointing at the viewer page, files with forbidden characters…).
 
-El tipo que recibe el tracker (Full Disc, Remux, Encode, WEB-DL, WEBRip o HDTV) se deduce del nombre (`REMUX`, `x264`, `COMPLETE`…),
-de una carpeta de disco (`BDMV`, `VIDEO_TS`) y, si sigue sin estar claro, de MediaInfo (librería `x264`/`x265` o tasa de bits). Es una
-deducción: en la revisión puedes cambiar el **Tipo en el tracker** y la **Fuente** (la que va en el nombre) por separado.
+The type the tracker receives (Full Disc, Remux, Encode, WEB-DL, WEBRip or HDTV) is deduced from the name (`REMUX`, `x264`, `COMPLETE`…),
+from a disc folder (`BDMV`, `VIDEO_TS`) and, if still unclear, from MediaInfo (the `x264`/`x265` library or the bitrate). It is a
+guess: in review you can change the **Type on the tracker** and the **Source** (the one in the name) separately.
 
-Las series se reconocen como episodio (`S01E05`), varios episodios en un archivo (`S01E01E02`, `S01E01-E03`), pack de temporada
-(`S01`), varias temporadas (`S01-S03`) o serie completa. Una carpeta llamada solo con el nombre de la serie que contenga episodios de una
-misma temporada se trata como pack. Al tracker un pack le llega con episodio 0; MediaInfo y las capturas se sacan del primer episodio
-(no del archivo más grande) y las carpetas de muestras y extras se ignoran. La revisión indica qué tipo de contenido se ha detectado.
+Series are recognised as an episode (`S01E05`), several episodes in one file (`S01E01E02`, `S01E01-E03`), a season pack
+(`S01`), several seasons (`S01-S03`) or a complete series. A folder named only after the series that holds episodes of a
+single season is treated as a pack. The tracker receives a pack as episode 0; MediaInfo and screenshots come from the first episode
+(not the largest file), and sample and extras folders are ignored. Review shows which kind of content was detected.
 
-En *Nuevo job*, el apartado **¿Ya está en los trackers?** busca la película o serie en TMDb (o toma un ID/URL) y pregunta a los trackers marcados si ya tienen algún release —con 
-su calidad, tamaño, semillas y enlace—, **antes de preparar nada**. Para series puedes indicar la temporada. Un tracker que no responde se marca como «no se pudo comprobar» 
-en lugar de darlo por libre. Es de solo lectura: complementa la comprobación de duplicados que se hace al preparar y al subir.
+In *New job*, the **Already on the trackers?** section searches for the movie or series on TMDb (or takes an ID/URL) and asks the ticked trackers whether they already have a release, with
+its quality, size, seeders and link, **before preparing anything**. For series you can give the season. A tracker that does not answer is marked as not checked
+rather than assumed free. It is read-only and complements the duplicate check done when preparing and uploading.
 
-**Packs incompletos:** al preparar una carpeta de episodios se comprueba que no falte ninguno. Se avisa de los huecos dentro de la numeración (`3, 6–7`), de un pack que empieza 
-tarde y, si TMDb conoce la serie, se compara con los episodios **ya emitidos** de esa temporada (los que aún no han salido no cuentan como faltantes; si el pack llega más lejos de lo 
-emitido también se avisa). Las temporadas se juzgan por separado y los archivos con varios episodios cuentan. El aviso sale en la revisión y en el registro, y un pack con avisos 
-**siempre se detiene en revisión** aunque el trabajo no la pidiera; al aprobar se pregunta si quieres subirlo de todos modos.
+**Incomplete packs:** when a folder of episodes is prepared, it is checked for missing ones. You are warned about gaps in the numbering (`3, 6–7`), about a pack that starts
+late and, if TMDb knows the series, it is compared with the episodes **already aired** in that season (unaired ones do not count as missing; a pack that goes further than what
+has aired is also reported). Seasons are judged separately and multi-episode files count. The warning appears in review and in the log, and a pack with warnings
+**always stops at review** even if the job did not ask for it; on approval you are asked whether to upload it anyway.
 
-**Variantes de juego:** el nombre puede llevar (Beta), (Proto 1), (Alpha), (Pre-Release), (Sample), (Demo), (Auto Demo), (Kiosk), (Taikenban), (Debug), (Switch Online), (Virtual Console), (Alt) o (Rev 1). En *Ajustes → General* marcas cuáles no se suben a los trackers (por defecto todas: nada de esto se sube sin que lo confirmes): el juego se prepara y va a RomM igualmente, pero el trabajo queda como *Descartado* y «Subir de todos modos» lo sube. En una subida masiva (*Cada película o juego por separado*) cada archivo se juzga por su nombre.
+**Game variants:** a name may carry (Beta), (Proto 1), (Alpha), (Pre-Release), (Sample), (Demo), (Auto Demo), (Kiosk), (Taikenban), (Debug), (Switch Online), (Virtual Console), (Alt) or (Rev 1). In *Settings → General* you choose which ones are not uploaded to trackers (all by default: none of these is uploaded without your confirmation): the game is still prepared and still goes to RomM, but the job is marked *Discarded* and **Upload anyway** uploads it. In a bulk upload (each movie or game separately) every file is judged by its own name.
 
-**Packs de películas o juegos:** una carpeta con varias películas (o varios juegos) puede subirse de dos formas, a elegir al crear el trabajo (*Si es una carpeta con varios archivos, subir como*): **pack completo**, un solo torrent con todos los títulos (es también lo que hace «Automático»), o **cada película o juego por separado**, un trabajo y un torrent por título, como si hubieras puesto cada uno en una línea. Un pack tiene título y descripción propios, sin ficha de TMDb ni de IGDB: en la revisión se escribe el título (de él sale el nombre del release) y un texto sobre qué es y qué contiene; la descripción generada añade la lista de títulos, un árbol con todos los archivos del pack (carpetas y tamaños, hasta 400 líneas) y las capturas. Las capturas se reparten entre los títulos (una de cada uno mientras haya títulos de sobra; en juegos, imágenes de IGDB de los que se reconocen) y se pueden regenerar en la revisión. **Radarr y RomM se respetan por título**: con *mover a la biblioteca* cada película va a su carpeta de Radarr y cada juego a la carpeta de su plataforma de RomM, y el torrent del pack se arma entonces con enlaces a cada uno (en el mismo volumen, sin duplicar espacio; en otro, se copia y se avisa). Una película o juego que no se pueda colocar se queda donde está y la revisión lo avisa.
+**Movie or game packs:** a folder with several movies (or several games) can be uploaded in two ways, chosen when the job is created: as a **complete pack**, a single torrent with every title (also what the automatic option does), or **each movie or game separately**, one job and one torrent per title, as if you had put each on its own line. A pack has its own title and description, with no TMDb or IGDB entry: in review you type the title (the release name comes from it) and a text about what it is and contains; the generated description adds the list of titles, a tree of every file in the pack (folders and sizes, up to 400 lines) and the screenshots. Screenshots are spread across the titles (one from each while there are enough titles; for games, IGDB images of the recognised ones) and can be regenerated in review. **Radarr and RomM are respected per title**: with *move to the library*, each movie goes to its Radarr folder and each game to its platform folder in RomM, and the pack torrent is then built from links to them (on the same volume, without using extra space; on another, it is copied and you are told). A movie or game that cannot be placed stays where it is and review says so.
 
-Si una subida sale bien en unos trackers y falla en otros, el trabajo queda como completado con los fallos a la vista, y
-*Reintentar los fallidos* repite solo esos: los que ya funcionaron no se vuelven a subir.
+If an upload succeeds on some trackers and fails on others, the job ends as completed with the failures visible, and
+**Retry the failed ones** repeats only those: the ones that worked are not uploaded again.
 
-**Subir a otro tracker después:** en un trabajo completado, el bloque *Subir a otro tracker* lista los trackers configurados que aún no tiene. Marcas los que quieras y, con «Revisar antes de subir» (por defecto),
-el trabajo vuelve a *esperando revisión* para que cambies el nombre o la descripción de cada tracker nuevo antes de aprobar; sin esa casilla se sube en cuanto pulsas. Se reutiliza el mismo release (no se
-prepara nada otra vez), los trackers donde ya se subió no se repiten y el trabajo conserva el resultado de todos. Necesita que los archivos sigan en su carpeta; la API es `POST /api/jobs/{id}/trackers`.
+**Upload to another tracker later:** on a completed job, the **Upload to another tracker** block lists the configured trackers it is not on yet. Tick the ones you want and, with review before uploading (the default),
+the job goes back to *awaiting review* so you can change the name or description for each new tracker before approving; without it, the upload starts as soon as you click. The same release is reused (nothing is
+prepared again), trackers that already have it are not repeated and the job keeps everyone's result. The files must still be in their folder; the API is `POST /api/jobs/{id}/trackers`.
 
-## Avisos del navegador
+## Browser notifications
 
-En *Cuenta → Avisos del navegador* puedes activar avisos de escritorio cuando un trabajo llega a revisión, se completa o falla. Funcionan **mientras el panel está abierto**
-en alguna pestaña y no la estás mirando (se consulta cada 15 s); con el panel cerrado no llega nada, para eso están los avisos de Telegram. Al pulsar el aviso se abre el
-trabajo. El navegador solo los permite en HTTPS o en `localhost`, y la preferencia es de cada navegador. El título de la pestaña muestra siempre cuántos trabajos esperan
-revisión, p. ej. «(2) AutoUploadrr».
+Under *Account → Browser notifications* you can turn on desktop notifications for when a job reaches review, completes or fails. They work **while the panel is open**
+in some tab you are not looking at (checked every 15 s); with the panel closed nothing arrives, which is what Telegram notifications are for. Clicking a notification opens the
+job. Browsers only allow them over HTTPS or on `localhost`, and the preference is per browser. The tab title always shows how many jobs are awaiting
+review, e.g. "(2) AutoUploadrr".
 
-## Notificaciones por Telegram
+## Telegram notifications
 
-En *Ajustes → Notificaciones (Telegram)*: crea un bot con **@BotFather** (`/newbot`), escríbele `/start`, pega el token
-y pulsa *Detectar chat* para rellenar el chat ID. *Enviar mensaje de prueba* comprueba todo sin guardar. Puedes elegir
-si avisa cuando un trabajo espera revisión, se completa o falla, y añadir la dirección del panel para incluir un enlace.
-**Desde el propio chat** (activado por defecto; se apaga en el mismo apartado): el aviso de revisión trae botones para aprobar (con confirmación),
-cancelar, cambiar tipo, fuente y resolución o la coincidencia de TMDb; un trabajo fallido se reintenta con un botón.
-`/trabajos` muestra lo que corre y lo que espera, `/pendientes` solo lo que espera algo de ti. El bot solo obedece al chat configurado, y únicamente si es un
-número: usa un chat privado con el bot (en un grupo cualquier miembro podría aprobar subidas) y deja la dirección del panel vacía si no quieres que los mensajes abran el navegador.
-La descripción, las capturas y los duplicados siguen revisándose en el panel.
+Under *Settings → Notifications (Telegram)*: create a bot with **@BotFather** (`/newbot`), send it `/start`, paste the token
+and press **Detect chat** to fill in the chat ID. **Send a test message** checks everything without saving. You can choose
+whether it notifies when a job awaits review, completes or fails, and add the panel's address to include a link.
+**From the chat itself** (on by default; turned off in the same section): the review notification has buttons to approve (with confirmation),
+cancel, change type, source and resolution or the TMDb match; a failed job can be retried with a button.
+`/trabajos` shows what is running and waiting, `/pendientes` only what is waiting for you. The bot only obeys the configured chat, and only if it is a
+number: use a private chat with the bot (in a group any member could approve uploads) and leave the panel address empty if you do not want messages to open the browser.
+Description, screenshots and duplicates are still reviewed in the panel.
 
-Un fallo de Telegram nunca afecta a un trabajo (queda anotado en su registro). El token se guarda cifrado y no se muestra.
+A Telegram failure never affects a job (it is noted in the job's log). The token is stored encrypted and never shown.
 
-El panel lista los trabajos de 20 en 20 y tiene un buscador (por nombre del release, título, origen o `#número`) que se
-combina con el filtro por estado.
+The panel lists jobs 20 at a time and has a search box (by release name, title, source or `#number`) that
+combines with the status filter.
 
-## Datos y copias de seguridad
+## Data and backups
 
-| Qué | Dónde | Notas |
+| What | Where | Notes |
 |---|---|---|
-| Base de datos, claves cifradas, `.torrent` | volumen Docker `aur-data` (`/data`) | **Haz copia de todo `/data`**, incluido `.secret_key`. Sin esa clave las API keys guardadas no se pueden descifrar. La base de datos es SQLite: ponla en un **disco local** (nunca en una carpeta de red NFS o SMB, donde los bloqueos de SQLite fallan). |
-| Tus archivos | `MEDIA_DIR` (por defecto `./media`), montado en `AUR_MEDIA_PATH` (por defecto `/media`) | Los archivos subidos desde el navegador van a `<AUR_MEDIA_PATH>/uploads` (o a `<AUR_UPLOAD_PATH>/uploads`). |
+| Database, encrypted keys, `.torrent` | Docker volume `aur-data` (`/data`) | **Back up the whole of `/data`**, including `.secret_key`. Without that key the stored API keys cannot be decrypted. The database is SQLite: keep it on a **local disk** (never on an NFS or SMB network folder, where SQLite locking fails). |
+| Your files | `MEDIA_DIR` (default `./media`), mounted at `AUR_MEDIA_PATH` (default `/media`) | Files uploaded from the browser go to `<AUR_MEDIA_PATH>/uploads` (or `<AUR_UPLOAD_PATH>/uploads`). |
 
-### Carpeta vigilada
+### Watched folder
 
-En *Ajustes → Carpeta vigilada* eliges una carpeta dentro de los medios (por ejemplo `media/inbox`, que en Docker es `/media/inbox`):
-cada archivo de vídeo o carpeta con vídeos que aparezca se convierte en un trabajo con los trackers que elijas. Se revisa cada 30
-segundos, espera a que lleve un minuto sin cambios, ignora ocultos, parciales y enlaces simbólicos, y no repite lo ya visto
-(*Olvidar lo ya visto* lo vuelve a recoger). **Siempre pide revisión**: la carpeta vigilada nunca sube nada por su cuenta.
+Under *Settings → Watched folder* you pick a folder inside the media (for example `media/inbox`, which in Docker is `/media/inbox`):
+every video file or folder with videos that appears there becomes a job with the trackers you choose. It is checked every 30
+seconds, waits until it has not changed for a minute, ignores hidden files, partial files and symbolic links, and does not repeat what it has seen
+(**Forget what has been seen** picks it up again). **It always asks for review**: the watched folder never uploads anything by itself.
 
-### Capturas más pequeñas
+### Smaller screenshots
 
-Las capturas se guardan como PNG con la compresión al máximo (*Ajustes → General → Optimizar las capturas*): el mismo fotograma, sin pérdida, en
-un archivo menor, que sube antes y cabe mejor en los límites de los hosts. La opción `optimize_images` de tu `config.py` se importa a este ajuste.
+Screenshots are saved as PNG with maximum compression (the optimise option in *Settings → General*): the same frame, lossless, in a
+smaller file, which uploads faster and fits better within host limits. The `optimize_images` option of your `config.py` is imported into this setting.
 
-### Capturas HDR y a medida
+### HDR and custom screenshots
 
-Los vídeos HDR (HDR10, Dolby Vision, HLG) salen apagados si se guardan tal cual, así que las capturas se **convierten a SDR** con tone-mapping
-(curva Hable, BT.709); se puede desactivar en *Ajustes → General*. Si el `ffmpeg` no sabe hacerlo, se toma la captura sin convertir y el registro
-lo dice. En la revisión, **En estos instantes** captura fotogramas exactos (`90`, `1:30`, `1:02:03`; de 1 a 12, separados por comas) en lugar
-de repartirlos por el vídeo. Dolby Vision perfil 5 (sin capa base HDR10) no se convierte bien con este método.
+HDR videos (HDR10, Dolby Vision, HLG) look washed out if saved as they are, so screenshots are **converted to SDR** with tone mapping
+(Hable curve, BT.709); you can turn this off in *Settings → General*. If your `ffmpeg` cannot do it, the frame is taken unconverted and the log
+says so. In review, **At these moments** captures exact frames (`90`, `1:30`, `1:02:03`; 1 to 12, comma separated) instead
+of spreading them across the video. Dolby Vision profile 5 (no HDR10 base layer) does not convert well with this method.
 
-### Espacio en disco
+### Disk space
 
-En *Ajustes → Cola y espacio* puedes fijar un **espacio libre mínimo** (GB): no se aceptan subidas desde el navegador que dejen el disco con
-menos libre que eso, y el panel avisa cuando está por debajo. 0 lo desactiva.
+Under *Settings → Queue and space* you can set a **minimum free space** (GB): browser uploads that would leave the disk with
+less than that are refused, and the panel warns when it is below. 0 turns it off.
 
-### Limpieza del historial
+### History cleanup
 
-En *Ajustes → Mantenimiento* puedes borrar automáticamente (cada hora) los trabajos **terminados** con más de N días,
-junto con su registro y sus capturas y `.torrent` temporales. Viene desactivada (0). Nunca toca trabajos activos ni
-pendientes de revisión, y no borra los vídeos: qBittorrent puede estar sembrándolos.
+Under *Settings → Maintenance* you can automatically delete (hourly) **finished** jobs older than N days,
+together with their log and their temporary screenshots and `.torrent`. It is off by default (0). It never touches active jobs or jobs
+awaiting review, and does not delete videos: qBittorrent may be seeding them.
 
-### Probar un tracker
+### Testing a tracker
 
-En *Ajustes → Trackers*, el botón **Probar** hace consultas de solo lectura al tracker: comprueba que responde, que la API key vale
-y si los ids de categoría, tipo y resolución significan lo que esperamos (los compara con el nombre que el propio tracker da a
-torrents que ya tiene). Un id sin ningún torrent de muestra queda «sin confirmar»; uno que no cuadra se marca para corregirlo en
-*Editar → Ids*. No sube nada.
+Under *Settings → Trackers*, the **Test** button makes read-only queries to the tracker: it checks that it answers, that the API key is valid
+and whether the category, type and resolution ids mean what we expect (comparing them with the names the tracker itself gives to
+torrents it already has). An id with no sample torrent stays unconfirmed; one that does not match is flagged so you can fix it under
+*Edit → Ids*. Nothing is uploaded.
 
-### Copias de seguridad de la base de datos
+### Database backups
 
-En *Ajustes → Copias de seguridad* puedes activar una copia diaria de la base de datos (trabajos, usuarios, ajustes) en `/data/backups`,
-elegir cuántas se conservan (7 por defecto), crear una ahora y descargar o borrar las que ya hay. Se hacen con la copia en caliente de SQLite,
-así que son válidas aunque haya trabajos en marcha. **La copia no incluye `.secret_key`** (un archivo con los datos y su clave a la vez dejaría el cifrado
-en nada): guárdala aparte, porque sin ella las API keys guardadas no se pueden descifrar. **Restaurar:** botón *Restaurar* junto a cada copia. Antes la comprueba (que no esté dañada, que sea de esta aplicación, que tenga usuarios y que sus ajustes se puedan
-descifrar con la clave secreta actual), la deja preparada y el cambio se hace **al reiniciar el servidor** —nunca con la base abierta—: el panel ofrece *Reiniciar ahora*
-(avisa si hay trabajos en marcha; apaga el servidor y Docker lo arranca de nuevo gracias a `restart: unless-stopped`) o puedes reiniciar tú el contenedor. La base de datos
-sustituida se guarda como `pre-restore-*` en la misma lista (esas no se borran solas), así que se puede deshacer restaurándola. Si algo falla al arrancar, no se toca la base de
-datos actual y el panel lo cuenta. La copia diaria vive en el mismo volumen que los datos: descarga alguna de vez en cuando para tenerla fuera.
+Under *Settings → Backups* you can enable a daily copy of the database (jobs, users, settings) in `/data/backups`,
+choose how many are kept (7 by default), create one now, and download or delete the existing ones. They use SQLite's online backup,
+so they are valid even while jobs are running. **The backup does not include `.secret_key`** (one file holding both the data and its key would make the encryption
+pointless): keep it separately, because without it the stored API keys cannot be decrypted. **Restoring:** the **Restore** button next to each copy. It first checks it (not damaged, from this application, has users and its settings can be
+decrypted with the current secret key), stages it, and the swap happens **when the server restarts** (never with the database open): the panel offers to restart now
+(warning if jobs are running; it stops the server and Docker starts it again thanks to `restart: unless-stopped`) or you can restart the container yourself. The replaced database
+is kept as `pre-restore-*` in the same list (those are not deleted automatically), so you can undo by restoring it. If something fails at start-up, the current database
+is left alone and the panel tells you. The daily copy lives on the same volume as the data: download one now and then to keep it elsewhere.
 
-### Copias cifradas y rotación de la clave secreta
+### Encrypted backups and secret key rotation
 
-**Copias cifradas:** en *Ajustes → Mantenimiento y diagnóstico → Copias de seguridad* puedes marcar *Cifrar las copias con una contraseña*. Las copias nuevas se guardan como `.db.enc`
-(clave derivada con scrypt, contenido sellado con AES; una contraseña equivocada o una copia dañada se detectan) y nunca queda al lado la versión sin cifrar. La contraseña
-es **distinta de la clave secreta de la aplicación a propósito**: es la que escribes y guardas fuera, y sin ella la copia no se abre ni hay forma de recuperarla. Para restaurar una cifrada
-se usa la contraseña guardada o se te pide otra.
+**Encrypted backups:** under *Settings → Maintenance and diagnostics → Backups* you can tick **Encrypt the backups with a password**. New copies are saved as `.db.enc`
+(key derived with scrypt, contents sealed with AES; a wrong password or a damaged copy is detected) and the unencrypted version is never left next to it. The password
+is **deliberately different from the application's secret key**: it is the one you type and keep elsewhere, and without it the copy cannot be opened or recovered. To restore an encrypted one
+the stored password is used, or you are asked for another.
 
-**Rotar la clave secreta:** *Cambiar la clave secreta…* genera una clave nueva y re-cifra de una vez (en una sola transacción: o todo o nada) las claves de trackers, TMDb, qBittorrent y
-Telegram y los secretos del doble factor. Se cierran todas las sesiones salvo la tuya. Pide tu contraseña. Si la clave se cayó a medias (proceso cortado entre el re-cifrado y el cambio de
-archivo) el siguiente arranque la termina o la deshace solo. **Las copias hechas antes de rotar solo se pueden restaurar con la clave anterior**, que no se conserva (para eso se rota);
-una clave definida en `AUR_SECRET_KEY` no se puede cambiar desde el panel.
+**Rotating the secret key:** **Change the secret key…** generates a new key and re-encrypts in one go (a single transaction: all or nothing) the tracker, TMDb, qBittorrent and
+Telegram keys and the two-factor secrets. All sessions except yours are closed. It asks for your password. If the change was cut halfway (process killed between re-encrypting and swapping
+the file), the next start finishes or undoes it by itself. **Backups made before rotating can only be restored with the old key**, which is not kept (that is the point of rotating);
+a key defined in `AUR_SECRET_KEY` cannot be changed from the panel.
 
-### Reintentos automáticos
+### Automatic retries
 
-Si el tracker no responde un momento (sin conexión, 429/503, tiempo agotado, 5xx), la comprobación de duplicados y la subida se repiten
-solas hasta 2 veces (ajustable en *Ajustes → Reintentos con los trackers*), esperando 15 s, 30 s… Una subida **nunca se repite a ciegas**:
-solo se reintenta de inmediato si el tracker seguro no la procesó (sin conexión, 429, 503); tras un tiempo agotado o un 500/502/504 se
-comprueba primero si el release ya está en el tracker (y entonces se da por subido) y, si no se puede comprobar, queda como fallida.
-Un rechazo normal (422, clave incorrecta…) no se reintenta. Cada espera queda en el registro del trabajo.
+If a tracker stops answering for a moment (no connection, 429/503, timeout, 5xx), the duplicate check and the upload are retried
+up to 2 times (adjustable under **Retries with the trackers** in Settings), waiting 15 s, 30 s… An upload is **never repeated blindly**:
+it is only retried immediately if the tracker certainly did not process it (no connection, 429, 503); after a timeout or a 500/502/504 it first
+checks whether the release is already on the tracker (and then counts it as uploaded) and, if that cannot be checked, it is left as failed.
+A normal rejection (422, wrong key…) is not retried. Each wait is recorded in the job's log.
 
-### API con token (autobrr, scripts, Prometheus)
+### API with a token (autobrr, scripts, Prometheus)
 
-En *Cuenta → Tokens de API* creas un token (se muestra una sola vez; la base de datos solo guarda su huella) y lo usas en lugar de iniciar sesión:
+Under *Account → API tokens* you create a token (shown once; the database only keeps its hash) and use it instead of signing in:
 
 ```bash
-curl -X POST http://panel:8000/api/jobs -H "Authorization: Bearer aur_…" -H "Content-Type: application/json"   -d '{"source":"/media/Mi.Pelicula.2020.1080p.WEB-DL.mkv","trackers":["TRACKER"],"review":true}'
+curl -X POST http://panel:8000/api/jobs -H "Authorization: Bearer aur_…" -H "Content-Type: application/json"   -d '{"source":"/media/My.Movie.2020.1080p.WEB-DL.mkv","trackers":["TRACKER"],"review":true}'
 ```
 
-Un token actúa como su dueño pero **solo puede crear y consultar trabajos** (`POST/GET /api/jobs` y `GET /api/jobs/{id}`; y `GET /api/metrics` si el dueño es administrador): no puede
-aprobar subidas, leer ajustes ni crear más tokens. Se revoca desde la misma pantalla y desaparece si se borra el usuario; cambiar la contraseña
-**no** lo revoca. Acepta `Authorization: Bearer`, `X-Api-Key` o, para programas que solo saben enviar usuario y contraseña, *Basic* con el token como contraseña.
+A token acts as its owner but **can only create and query jobs** (`POST/GET /api/jobs` and `GET /api/jobs/{id}`; plus `GET /api/metrics` if the owner is an administrator): it cannot
+approve uploads, read settings or create more tokens. It is revoked from the same screen and disappears if the user is deleted; changing the password
+does **not** revoke it. It accepts `Authorization: Bearer`, `X-Api-Key` or, for programs that can only send a user and password, *Basic* with the token as the password.
 
-No hay webhook de entrada: Sonarr y Radarr no crean trabajos en AutoUploadrr. Es AutoUploadrr quien los avisa a ellos (ver *Avisar a Radarr y Sonarr* más abajo).
+There is no incoming webhook: Sonarr and Radarr do not create jobs in AutoUploadrr. It is AutoUploadrr that notifies them (see [Notify Radarr and Sonarr](#notify-radarr-and-sonarr)).
 
-### Documentación de la API (Swagger)
+### API documentation (Swagger)
 
-*Cuenta → Tokens de API → Documentación de la API (Swagger)* abre `/api/docs`: todas las rutas agrupadas, con sus parámetros y respuestas, y **Try it out** para probarlas con tu sesión
-(la página añade sola la cabecera `X-AUR-CSRF` que piden las peticiones que cambian algo). `/api/openapi.json` es el esquema OpenAPI, por si quieres generar un cliente. Las dos
-exigen haber iniciado sesión (un visitante va a la pantalla de acceso; un token de API no sirve, solo la sesión), porque listan todas las rutas. Swagger UI viaja dentro del panel
-(el build lo copia a `docs-assets`), así que funciona sin Internet y con la política de seguridad del panel; si ejecutas el backend sin haber compilado el panel, la página no tiene sus archivos.
-Para llamar a la API desde fuera, el botón **Authorize** acepta un token `aur_…` (recuerda que solo vale para crear y consultar trabajos).
+*Account → API tokens →* API documentation (Swagger) opens `/api/docs`: every route grouped, with its parameters and responses, and **Try it out** to test them with your session
+(the page adds the `X-AUR-CSRF` header that changing requests require). `/api/openapi.json` is the OpenAPI schema, in case you want to generate a client. Both
+require a signed-in session (a visitor is sent to the login screen; an API token will not do), because they list every route. Swagger UI ships inside the panel
+(the build copies it to `docs-assets`), so it works offline and under the panel's security policy; if you run the backend without building the panel, the page lacks its files.
+To call the API from outside, the **Authorize** button accepts an `aur_…` token (remember it only creates and queries jobs).
 
-### Importar desde qBittorrent
+### Import from qBittorrent
 
-En *Ajustes → Importar desde qBittorrent* eliges una **categoría** de qBittorrent: cada minuto se consulta y, por cada torrent que termine allí, se crea un
-trabajo que apunta a sus archivos y **siempre espera tu revisión**. Sirve para el flujo «descargo con qBittorrent, marco la categoría, reviso y subo».
-No se importa dos veces el mismo torrent (*Olvidar lo ya importado* lo vuelve a ofrecer), los torrents que siembra esta app (etiquetados con el nombre
-del tracker) se ignoran, y la categoría no puede ser la misma en la que esta app siembra sus subidas. La ruta que da qBittorrent debe existir dentro de las
-carpetas de medios; si la ve distinta, usa la *traducción de rutas* de *Ajustes → Automatización*. No requiere tocar qBittorrent, solo las credenciales que ya configuraste.
+Under *Settings → Import from qBittorrent* you choose a qBittorrent **category**: it is checked every minute and, for each torrent that finishes there, a
+job pointing at its files is created, which **always waits for your review**. It suits the "download with qBittorrent, set the category, review and upload" flow.
+The same torrent is not imported twice (**Forget what was imported** offers it again), torrents seeded by this app (tagged with the tracker's
+name) are ignored, and the category cannot be the one this app seeds its uploads in. The path qBittorrent reports must exist inside the
+media folders; if it sees it differently, use the **Path mapping** under *Settings → Automation*. Nothing needs changing in qBittorrent, only the credentials you already set.
 
-### Estadísticas
+### Statistics
 
-En el Panel, el apartado desplegable **Estadísticas** (7, 30 o 90 días) muestra los trabajos completados y fallidos por día en un gráfico, cuántas subidas a trackers fueron 
-correctas o rechazadas, el tiempo medio de un trabajo completado, el resultado **por tracker** y los **errores más frecuentes** (agrupados aunque cambien los números, 
-direcciones o nombres de archivo). Los *dry-run* no cuentan como subidas, los días son UTC y cada persona ve solo sus trabajos (un administrador ve todos).
+On the Dashboard, the collapsible **Statistics** section (7, 30 or 90 days) charts completed and failed jobs per day, how many tracker uploads were
+accepted or rejected, the average time of a completed job, the result **per tracker** and the **most frequent errors** (grouped even when numbers,
+addresses or file names differ). Dry runs do not count as uploads, days are UTC and each person only sees their own jobs (an administrator sees all).
 
-### Atajos de teclado en la revisión
+### Keyboard shortcuts in review
 
-Con un trabajo abierto en revisión: **Ctrl + Intro** (o Cmd + Intro) aprueba y sube, igual que el botón (con el mismo aviso si quedan avisos sin resolver); **J** y **K** pasan 
-al siguiente o al anterior de los trabajos pendientes de revisión (arriba se ve «2 de 5 en revisión» con flechas); **?** muestra la ayuda y **Esc** cierra. Las letras solo 
-actúan cuando no estás escribiendo en un campo, y nunca con Ctrl/Cmd/Alt, para no pisar los atajos del navegador.
+With a job open in review: **Ctrl + Enter** (or Cmd + Enter) approves and uploads, like the button (with the same prompt if warnings remain); **J** and **K** move
+to the next or previous job awaiting review (the top shows your position, such as 2 of 5, with arrows); **?** shows help and **Esc** closes it. The letters only
+act when you are not typing in a field, and never with Ctrl/Cmd/Alt, so browser shortcuts are not overridden.
 
-### Avisos que desaparecen solos
+### Self-dismissing notices
 
-Los resultados que no hace falta conservar (*Ajustes guardados*, *Tracker guardado*, el resultado de una acción en lote, un cambio en *Usuarios*) salen como avisos 
-en la esquina que se cierran solos (más tiempo si son errores o largos). El mismo mensaje no se apila. Mientras cargan el Panel, un trabajo o los Ajustes se ven 
-barras grises de relleno en lugar de «Cargando…».
+Results you do not need to keep (settings saved, tracker saved, the result of a bulk action, a change under *Users*) appear as notices
+in the corner that close by themselves (errors and long ones stay longer). The same message is not stacked. While the Dashboard, a job or Settings load, you see
+grey placeholder bars instead of a loading text.
 
-### Subir archivos desde el navegador
+### Uploading files from the browser
 
-En *Nuevo job* puedes **arrastrar vídeos** (o elegirlos) a la zona punteada: se envían al servidor en streaming con barra de progreso, se guardan en
-la subcarpeta `uploads` (sin sobrescribir nada: si el nombre existe se añade `-1`, `-2`…) y su ruta se añade sola a la lista de trabajos. Solo vídeos (`.mkv`, `.mp4`, `.m2ts`…),
-nunca más del máximo configurado (`AUR_MAX_UPLOAD_GB`, 50 por defecto, 0 = sin límite) ni de lo que deje libre el disco respetando el espacio mínimo de *Cola y espacio*. Un envío cortado no deja
-restos, y los `.part` de más de un día se borran al arrancar. Los archivos subidos son tuyos: no se borran al borrar el trabajo.
+In *New job* you can **drag videos** (or choose them) onto the dotted area: they are streamed to the server with a progress bar, saved in
+the `uploads` subfolder (nothing is overwritten: if the name exists `-1`, `-2`… is added) and their path is added to the job list. Videos only (`.mkv`, `.mp4`, `.m2ts`…),
+never more than the configured maximum (`AUR_MAX_UPLOAD_GB`, 50 by default, 0 = no limit) nor more than the disk allows while keeping the minimum of *Queue and space*. An interrupted transfer leaves
+nothing behind, and `.part` files older than a day are removed at start-up. Uploaded files are yours: deleting the job does not delete them.
 
-### Acciones en lote
+### Bulk actions
 
-En el Panel, la casilla de cada fila (y la de la cabecera, que marca toda la página) selecciona trabajos y aparece una barra para **reintentar, cancelar, cambiar la prioridad 
-o borrar** todos a la vez. Cada trabajo sigue las reglas de su propia acción (solo se borran los terminados, solo se reintentan los fallidos o cancelados, cada persona solo 
-toca los suyos): los que no pueden se cuentan con su motivo y se quedan seleccionados, y los demás siguen adelante. Máximo 100 por vez. Cambiar de página o de filtro 
-quita la selección.
+On the Dashboard, each row's checkbox (and the header one, which ticks the whole page) selects jobs and a bar appears to **retry, cancel, change priority
+or delete** them all at once. Each job follows the rules of that action (only finished ones are deleted, only failed or cancelled ones retried, each person only
+touches their own): those that cannot are counted with their reason and stay selected, and the rest go ahead. At most 100 at a time. Changing page or filter
+clears the selection.
 
-### Controles de la cola
+### Queue controls
 
-- **Pausar la cola** (botón en el Panel, solo administradores): deja de empezar trabajos; los que están en curso terminan y nada se cancela. Se
-  recuerda al reiniciar.
-- **Prioridad** (Alta / Normal / Baja) en el detalle de cada trabajo: los de prioridad alta empiezan antes; a igual prioridad, por orden de llegada.
-- **Subidas a la vez** (*Ajustes → Cola y espacio*): límite aparte, además de `AUR_WORKERS`. 0 = sin límite. Un trabajo que espera su turno
-  sigue en cola y lo anota en su registro. Se aplican sin reiniciar.
+- **Pause the queue** (button on the Dashboard, administrators only): no new jobs start; running ones finish and nothing is cancelled. It is
+  remembered across restarts.
+- **Priority** (High / Normal / Low) on each job's page: high-priority jobs start first; with equal priority, in order of arrival.
+- **Uploads at once** (*Settings → Queue and space*): a separate limit, on top of `AUR_WORKERS`. 0 = no limit. A job waiting for its turn
+  stays queued and notes it in its log. Applied without restarting.
 
-### Diagnóstico
+### Diagnostics
 
-En *Ajustes → Mantenimiento y diagnóstico*, **Ejecutar el diagnóstico** comprueba de una vez TMDb, los hosts de imágenes, qBittorrent, Telegram, cada tracker 
-(clave, conexión y ids), ffmpeg (y si puede convertir HDR), MediaInfo y las carpetas con su espacio libre. Cada línea sale como correcta, aviso, 
-fallo u omitida, con qué arreglar. Solo lee: no sube imágenes de prueba (de los hosts solo comprueba que responden, no la clave), no manda mensajes ni 
-añade nada a qBittorrent, y sus mensajes nunca repiten claves ni el texto de un error de red. Usa lo que está guardado.
+Under *Settings → Maintenance and diagnostics*, **Run the diagnostics** checks TMDb, the image hosts, qBittorrent, Telegram, each tracker
+(key, connection and ids), ffmpeg (and whether it can convert HDR), MediaInfo and the folders with their free space, all at once. Each line comes out as ok, warning,
+failed or skipped, with what to fix. It is read-only: no test images are uploaded (hosts are only checked for reachability, not the key), no messages are sent and
+nothing is added to qBittorrent, and its messages never repeat keys or the text of a network error. It uses what is saved.
 
-### Avisar a Radarr y Sonarr
+### Notify Radarr and Sonarr
 
-En *Ajustes → Automatización → Radarr y Sonarr* pones la dirección, la clave de API y el perfil de calidad de cada uno (**Probar y cargar perfiles** comprueba la conexión). Con
-eso, el botón **Añadir a Radarr/Sonarr** del detalle de un trabajo (una vez preparado, con ficha de TMDb) y, si lo activas, el aviso automático al empezar la subida
-(es decir, cuando el título ya está revisado) hacen esto: añaden la película a Radarr o la serie a Sonarr **apuntando a la carpeta de tus archivos**, **sin vigilarla y sin
-buscar nada**, y les mandan reescanear esa carpeta para que registren lo que ya hay. No se mueve ni se renombra ningún archivo (pueden estar sembrándose) y, si el
-título ya estaba en su biblioteca, no se toca. Para las series, Sonarr usa el id de TVDB, que se pide a TMDb. Radarr y Sonarr deben ver esas carpetas **en la misma ruta** que AutoUploadrr;
-si no, se usan al revés las reglas de *traducción de rutas* de *Ajustes → Automatización*. Los trabajos de prueba (dry-run) no avisan solos. Probado con Radarr y Sonarr reales en el entorno de pruebas (con tus instalaciones, no).
+Under *Settings → Automation → Radarr and Sonarr* you set each one's address, API key and quality profile (**Test and load profiles** checks the connection). With
+that, the add to Radarr/Sonarr button on a job's page (once prepared, with a TMDb entry) and, if you enable it, the automatic notification when the upload starts
+(that is, once the title has been reviewed) do this: add the movie to Radarr or the series to Sonarr **pointing at your files' folder**, **unmonitored and without
+searching**, and tell them to rescan that folder so they register what is already there. No file is moved or renamed (they may be seeding) and, if the
+title was already in their library, it is left alone. For series, Sonarr uses the TVDB id, obtained from TMDb. Radarr and Sonarr must see those folders **at the same path** as AutoUploadrr;
+otherwise the *path mapping* rules under *Settings → Automation* are applied in reverse. Dry runs do not notify by themselves. Tested with real Radarr and Sonarr in the test environment (not with your installations).
 
-#### Que Radarr y Sonarr renombren el archivo
+#### Letting Radarr and Sonarr rename the file
 
-Cada programa tiene la opción **Que Radarr/Sonarr renombre los archivos antes de subir**. Con ella, **antes de preparar el release**, AutoUploadrr:
-1. busca el título en TMDb a partir del nombre del archivo (lo mismo que ya hacía al preparar);
-2. lo registra en Radarr (película) o Sonarr (serie) **sin vigilar y sin buscar**, apuntando a la carpeta del archivo, y espera a que reconozcan el archivo;
-3. les pide que lo **renombren con su formato** y espera a que terminen;
-4. **prepara el release con el archivo ya renombrado**: el nombre nuevo alimenta los metadatos, MediaInfo y las capturas salen del archivo con su nombre nuevo, y el `.torrent` se crea con él.
+Each program has an option to let Radarr/Sonarr rename the files before uploading. With it, **before preparing the release**, AutoUploadrr:
+1. looks up the title on TMDb from the file name (as it already did when preparing);
+2. registers it in Radarr (movie) or Sonarr (series) **unmonitored and without searching**, pointing at the file's folder, and waits for them to recognise the file;
+3. asks them to **rename it with their format** and waits for them to finish;
+4. **prepares the release with the renamed file**: the new name feeds the metadata, MediaInfo and screenshots come from the file under its new name, and the `.torrent` is built with it.
 
-Si no hay coincidencia en TMDb en ese momento (o tú la corriges en la revisión), la comprobación se repite justo antes de subir con la ficha ya elegida; si la corriges, el título
-equivocado que se había registrado se **quita de Radarr/Sonarr** (nunca se borran archivos). Si algo falla (el programa no responde, no reconoce el archivo, tarda demasiado, tiene
-desactivado «Renombrar películas/episodios», o ya tenía ese título en **otra carpeta**, en cuyo caso renombraría sus archivos y no estos), **no se sube nada** y el trabajo falla con el
-motivo; se reintenta desde el panel y, si el programa ya había renombrado el archivo, el reintento lo encuentra. Los dry-run no se renombran, porque cambia nombres de verdad. Ten en cuenta:
-- **Radarr y Sonarr traen «Renombrar películas/episodios» desactivado** (*Ajustes → Gestión de medios*). Hay que activarlo; si no, AutoUploadrr lo avisa en vez de no hacer nada.
-- El nombre es el de **su formato** (*Ajustes → Gestión de medios → Nomenclatura*). El de serie de Radarr, `{Movie Title} ({Release Year}) {Quality Full}`, **no lleva el grupo**
-  (`-GRUPO`) ni el códec; si los quieres en el nombre del release, añade `{Release Group}` y similares a su formato. La calidad (`Bluray-1080p`…) la decide Radarr mirando el vídeo.
-- **Mover a la biblioteca** (opción aparte, con carpeta de biblioteca: `/media/movies`, `/media/tv`…): en vez de renombrar donde está, el programa **importa (mueve) el archivo** a su biblioteca, con su carpeta y nombre; el release se prepara y se siembra desde ahí. Solo para archivos sueltos (una carpeta o pack se renombra donde está) y, si la biblioteca ya tiene archivo de ese título/episodio, falla sin sobrescribir. Probado con Radarr y Sonarr reales.
-- Renombran **archivos, no la carpeta** que los contiene (sigue llamándose igual). Con un solo archivo el `.torrent` es de ese archivo y lleva el nombre bueno.
-- Para una serie suelta, el episodio se queda en la misma carpeta; en un pack, Sonarr puede ordenar los episodios en carpetas de temporada.
-- Con esta opción activa ya no hace falta el aviso automático: el registro lo hace el propio renombrado.
-- Probado con servidores simulados **y con un Radarr 6 real** (entorno de pruebas: registro, renombrado y recuperación tras un corte). **Sonarr real, sin probar.**
+If there is no TMDb match at that moment (or you correct it in review), the check is repeated just before uploading with the chosen entry; if you correct it, the wrong title
+that had been registered is **removed from Radarr/Sonarr** (files are never deleted). If something fails (the program does not answer, does not recognise the file, takes too long, has
+movie/episode renaming turned off, or already had that title in **another folder**, in which case it would rename those files and not these), **nothing is uploaded** and the job fails with the
+reason; retry from the panel and, if the program had already renamed the file, the retry finds it. Dry runs are not renamed, because this changes real names. Keep in mind:
+- **Radarr and Sonarr ship with movie/episode renaming turned off** (*Settings → Media Management*). You must turn it on; otherwise AutoUploadrr warns you instead of doing nothing.
+- The name follows **their format** (*Settings → Media Management → Naming*). Radarr's series format, `{Movie Title} ({Release Year}) {Quality Full}`, **does not include the group**
+  (`-GROUP`) or the codec; if you want them in the release name, add `{Release Group}` and similar to their format. Radarr decides the quality (`Bluray-1080p`…) by looking at the video.
+- **Move to the library** (a separate option, with a library folder: `/media/movies`, `/media/tv`…): instead of renaming in place, the program **imports (moves) the file** into its library, with its folder and name; the release is prepared and seeded from there. Single files only (a folder or pack is renamed in place) and, if the library already has a file for that title/episode, it fails without overwriting. Tested with real Radarr and Sonarr.
+- They rename **files, not the folder** containing them (it keeps its name). With a single file the `.torrent` is of that file and carries the right name.
+- For a single series episode, it stays in the same folder; in a pack, Sonarr may sort episodes into season folders.
+- With this option on, the automatic notification is no longer needed: the renaming does the registration.
+- Tested with simulated servers **and with a real Radarr 6** (test environment: registration, renaming and recovery after an interruption). **Real Sonarr: not tested.**
 
-### Buscar películas y series y ver dónde están
+### Searching movies and series and seeing where they are
 
-*Buscar* (en el menú) busca en TMDb y, con **¿Dónde verla?**, muestra las plataformas que tienen el título en el país elegido (se recuerda; por defecto el de tu
-navegador): con suscripción, gratis, gratis con anuncios, alquiler y compra. Necesita la clave de TMDb de Ajustes. Los datos de plataformas son de JustWatch,
-a través de TMDb. TMDb da **un enlace a su página de «dónde ver»** (ese es el enlace principal de cada título) pero no la dirección propia de cada plataforma:
-para Netflix, Prime Video, Apple TV, YouTube, Google Play, Filmin y Max se añade un enlace que **busca el título** en ella, que puede dejar de funcionar si
-la plataforma cambia sus direcciones; el resto aparece sin enlace propio. Al abrir la página aparecen las **tendencias de la semana** de TMDb, y cada título tiene **Recomendaciones** (lo que TMDb relaciona con él, o sus títulos parecidos si no tiene recomendaciones), cada una con su «¿Dónde verla?». El checkbox **Solo las que ya están en plataformas** (activado por defecto, se recuerda) quita de la búsqueda, las tendencias y las recomendaciones los títulos que ninguna plataforma tiene en ese país, y cada tarjeta muestra en cuáles está; alquiler y compra también cuentan como «estar en una plataforma». Si TMDb falla al consultar un título, ese título se deja en la lista en vez de descartarlo. Para ello el servidor consulta las plataformas de cada resultado (hasta unos 24 por lista) y guarda las respuestas unas horas. Solo informa.
+*Search* (in the menu) searches TMDb and, with **Where to watch?**, shows the platforms that have the title in the chosen country (remembered; by default your
+browser's): subscription, free, free with ads, rent and buy. It needs the TMDb key from Settings. Platform data comes from JustWatch,
+through TMDb. TMDb gives **a link to its own where-to-watch page** (the main link of each title) but not each platform's own address:
+for Netflix, Prime Video, Apple TV, YouTube, Google Play, Filmin and Max a link that **searches for the title** there is added, which may stop working if
+the platform changes its addresses; the rest appear without their own link. Opening the page shows TMDb's **trending this week**, and each title has **Recommendations** (what TMDb relates to it, or similar titles if there are none), each with its own **Where to watch?**. The **Only the ones already on platforms** checkbox (on by default, remembered) removes from search, trending and recommendations the titles no platform has in that country, and each card shows which ones do; rent and buy also count. If TMDb fails when querying a title, it is kept in the list rather than dropped. To do this the server queries the platforms of each result (up to about 24 per list) and caches the answers for a few hours. Information only.
 
-### Avisos push (con el panel cerrado)
+### Push notifications (with the panel closed)
 
-*Cuenta → Avisos push* activa las notificaciones del navegador en ese dispositivo, también con el panel cerrado: llegan al dueño del trabajo y a los
-administradores cuando un trabajo llega a revisión, se completa o falla. El servidor genera su propia clave VAPID la primera vez (guardada cifrada, así que
-la rotación de la clave secreta la cubre), el aviso viaja cifrado por el servicio de tu navegador (Google, Mozilla, Microsoft o Apple) y solo lleva el título del trabajo.
-Necesita **HTTPS o localhost** (si entras desde otra máquina, sírvelo detrás de HTTPS) y que el servidor pueda salir a Internet. Solo se aceptan direcciones de esos
-servicios, y que resuelvan a IPs públicas: el servidor nunca llama a una dirección escrita a mano. Cada usuario puede tener hasta 20 dispositivos; los que el servicio
-da por muertos se olvidan solos. Con el service worker y el manifiesto el navegador también ofrece «instalar» el panel como aplicación.
+*Account →* push notifications turns on browser notifications on that device, even with the panel closed: they reach the job's owner and the
+administrators when a job reaches review, completes or fails. The server generates its own VAPID key the first time (stored encrypted, so
+secret key rotation covers it), the notification travels encrypted through your browser's service (Google, Mozilla, Microsoft or Apple) and carries only the job's title.
+It needs **HTTPS or localhost** (from another machine, serve it over HTTPS) and the server must be able to reach the Internet. Only those services' addresses are
+accepted, and they must resolve to public IPs: the server never calls an address typed by hand. Each user can have up to 20 devices; those the service
+reports as dead are forgotten. With the service worker and manifest, the browser also offers to install the panel as an app.
 
-**Sin probar con un navegador y un servicio push reales**: el cifrado y la firma se comprueban en las pruebas (se descifra el aviso como lo haría el navegador), pero el
-panel integrado de las pruebas no permite notificaciones ni registrar el service worker, así que la activación de extremo a extremo queda por ver en tu navegador.
+**Not tested with a real browser and push service**: encryption and signing are covered by tests (the notification is decrypted as a browser would), but the
+embedded test browser allows neither notifications nor registering the service worker, so end-to-end activation remains to be seen in your browser.
 
-### Idioma y accesibilidad
+### Language and accessibility
 
-El selector **ES/EN** de la barra superior cambia el idioma del panel y se recuerda en el navegador; la primera vez sigue al idioma del navegador. Todo el panel está
-traducido, también los avisos de revisión y los errores fijos del servidor. Siguen en español lo que el servidor escribe con datos libres (por ejemplo el texto de un error de un servicio externo) y el registro de actividad en lo que no sea un mensaje habitual. Para traducir un texto nuevo se envuelve con `t("…")` y se añade su versión en `frontend/src/locales/en.ts` (los mensajes del servidor con números o nombres, en `locales/patterns.ts`); una prueba
-avisa si falta alguna.
+The **ES/EN** selector in the top bar changes the panel's language and is remembered in the browser; the first time it follows the browser's language. The whole panel is
+translated, including review warnings and the server's fixed errors. What the server writes with free data (for example the text of an external service's error) and activity log entries that are not common messages stay in Spanish. To translate a new text, wrap it in `t("…")` and add its version to `frontend/src/locales/en.ts` (server messages with numbers or names go in `locales/patterns.ts`); a test
+reports any missing one.
 
-Para el teclado y los lectores de pantalla hay un enlace *Saltar al contenido*, el foco pasa al contenido al cambiar de página y el título de la pestaña
-dice en qué página estás. Se pasó axe-core sobre todas las pantallas en tema claro y oscuro sin fallos; no se ha probado con un lector de pantalla.
+For keyboard and screen reader users there is a skip-to-content link, focus moves to the content on page change and the tab title
+says which page you are on. axe-core was run on every screen in light and dark themes with no failures; it has not been tried with a screen reader.
 
-### Métricas y registro del servidor
+### Metrics and server log
 
-`GET /api/metrics` devuelve métricas en el formato de texto de Prometheus: trabajos por estado, resultados por tracker (sin contar los
-ensayos), cola (en espera, en pausa), etapas activas, disco libre y total, sesiones abiertas y peticiones HTTP por método y clase de
-estado. Solo la lee un administrador, y como token de API sirve el de un administrador:
+`GET /api/metrics` returns metrics in Prometheus text format: jobs by status, results per tracker (not counting
+dry runs), queue (waiting, paused), active stages, free and total disk, open sessions and HTTP requests by method and status
+class. Only an administrator can read it, and as an API token an administrator's one works:
 
 ```yaml
 scrape_configs:
   - job_name: autouploadrr
     metrics_path: /api/metrics
-    authorization: { credentials: "aur_…" }   # token creado en Ajustes → API
+    authorization: { credentials: "aur_…" }   # token created under Account → API tokens
     static_configs: [{ targets: ["autouploadrr:8000"] }]
 ```
 
-*Ajustes → Mantenimiento → Registro del servidor* muestra los últimos 2000 mensajes que ha anotado el servidor (filtro por nivel, búsqueda,
-actualización automática y descarga como texto). Se guardan solo en memoria y se borran al reiniciar. Antes de guardarse se ocultan las claves
-en URLs (`key=`, `api_key=`, `token=`…), los `Bearer`, los passkeys de `/announce/…`, el token del bot de Telegram, la cookie de sesión y los
-tokens de API. Los tokens de API **no** pueden leer el registro, solo las métricas.
+*Settings → Maintenance → Server log* shows the last 2000 messages the server recorded (level filter, search,
+auto refresh and download as text). They are kept in memory only and cleared on restart. Before being stored, keys in URLs
+(`key=`, `api_key=`, `token=`…), `Bearer` values, `/announce/…` passkeys, the Telegram bot token, the session cookie and API
+tokens are masked. API tokens **cannot** read the log, only the metrics.
 
-### Restos de trabajos
+### Leftovers from jobs
 
-En *Ajustes → Mantenimiento*, **Buscar restos** lista las carpetas de medios (`job-N-…`) y de archivos temporales que ya no pertenecen
-a ningún trabajo, con su tamaño. Las marcas para borrar las eliges tú (los temporales vienen marcados; los medios, no) y se pide
-confirmación. Solo se tocan carpetas con nombre de trabajo dentro de las de medios y temporales: nunca tus propias carpetas ni enlaces
-simbólicos. Un archivo puede estar sembrándose en qBittorrent aunque su trabajo ya no exista: mira la lista antes.
+Under *Settings → Maintenance*, the leftovers search lists media folders (`job-N-…`) and temporary folders that no longer belong
+to any job, with their size. You choose what to delete (temporary ones are ticked; media ones are not) and you are asked to
+confirm. Only folders with a job name inside the media and temporary folders are touched: never your own folders or symbolic
+links. A file may be seeding in qBittorrent even if its job no longer exists: check the list first.
 
-## Doble factor y auditoría
+## Two-factor authentication and audit
 
-**Doble factor (TOTP):** en *Cuenta → Doble factor* cada usuario puede exigir, además de la contraseña, un código de 6 dígitos de una app de
-autenticación (Aegis, Google Authenticator, 1Password, Authy…). Se añade la cuenta **escaneando un código QR** (o escribiendo la clave a mano si no puedes; el QR se dibuja en el propio servidor, sin servicios externos) y se confirma con un
-código; entonces salen **8 códigos de recuperación** de un solo uso, que se muestran una única vez. Equivocarse con el código cuenta como equivocarse
-con la contraseña (5 fallos = 15 minutos de espera), un código no se acepta dos veces y desactivarlo pide contraseña y código. La clave se guarda cifrada.
-Si alguien pierde el móvil y los códigos, un administrador puede quitarle el doble factor en *Usuarios*. Los tokens de API son otra credencial y no lo usan.
+**Two-factor (TOTP):** under *Account* each user can require, besides the password, a 6-digit code from an authenticator
+app (Aegis, Google Authenticator, 1Password, Authy…). The account is added by **scanning a QR code** (or typing the key by hand; the QR is drawn on the server itself, with no external services) and confirmed with a
+code; then **8 single-use recovery codes** appear, shown only once. A wrong code counts like a wrong
+password (5 failures = 15 minutes wait), a code is not accepted twice and turning it off asks for password and code. The key is stored encrypted.
+If someone loses both phone and codes, an administrator can remove their two-factor under *Users*. API tokens are a separate credential and do not use it.
 
-**Auditoría** (*Auditoría*, solo administradores): registra accesos (buenos, fallidos y bloqueos), cambios de contraseña, altas y bajas de usuarios, cambios de ajustes
-(qué campos, nunca sus valores) y de trackers, tokens, creación, aprobación, cancelación, reintento y borrado de trabajos, y qué trackers recibieron cada subida.
-Cada entrada lleva usuario, dirección IP (la real si configuraste `AUR_TRUSTED_PROXIES`) y detalle, sobrevive al borrado del usuario y se conserva 365 días.
+**Audit log** (administrators only): records sign-ins (successful, failed and lockouts), password changes, users added and removed, settings changes
+(which fields, never their values) and tracker changes, tokens, job creation, approval, cancellation, retry and deletion, and which trackers received each upload.
+Each entry has user, IP address (the real one if you set `AUR_TRUSTED_PROXIES`) and detail, survives the user's deletion and is kept for 365 days.
 
-## Seguridad
+## Security
 
-- Sirve el panel detrás de HTTPS si lo abres fuera de tu red. No lo expongas en claro.
-- **Límites de peticiones:** una misma dirección no puede pasar de 1200 peticiones por minuto a la API (`AUR_RATE_LIMIT_PER_MINUTE`, 0 = sin límite; no cuentan la comprobación de salud ni el
-  registro en vivo), y las rutas más delicadas o caras tienen el suyo, contado por persona: cambiar contraseña y desactivar el doble factor (10 por hora, para que una sesión robada no pueda adivinar
-  contraseñas ni códigos), rotar la clave (5 por hora), diagnóstico (6 por minuto), subida de archivos, copias, búsquedas en TMDb, etc. Pasado el límite se responde 429 con el tiempo
-  de espera (`Retry-After`). Tras un proxy de confianza se cuenta la dirección real de cada visitante. El bloqueo del login (5 fallos = 15 minutos) sigue aparte.
-- Las contraseñas usan bcrypt, y las claves de trackers, hosts y qBittorrent se guardan cifradas y nunca se devuelven por la API.
-- Tras 5 intentos fallidos de un mismo correo (o 20 desde una misma dirección) el login espera 15 minutos. Detrás de un proxy inverso
-  todas las peticiones parecen venir de la misma dirección: indica la del proxy en `AUR_TRUSTED_PROXIES` (por ejemplo
-  `["172.18.0.0/16"]`) y el límite pasará a contar la dirección real de cada visitante (cabecera `X-Forwarded-For`, que solo se
-  cree si la petición llega desde un proxy de esa lista). Sin ella, el límite se comparte entre todos los visitantes.
-- La sesión del panel va en una **cookie `HttpOnly`** (`SameSite=Strict`, y `Secure` cuando entras por HTTPS, también tras un proxy de confianza que lo indique): ningún script, 
-  ni uno inyectado en la página, puede leerla, a diferencia de un token en `localStorage` como antes (al actualizar hay que volver a entrar una vez). Como el navegador la envía sola, 
-  toda petición que cambia datos y viene de la cookie debe llevar además la cabecera `X-AUR-CSRF` y, si trae `Origin`, ser del mismo sitio (protección CSRF). Los scripts con 
-  `Authorization: Bearer` o con un token de API no usan la cookie y no se ven afectados. El `token` que devuelve el login sigue ahí para ellos.
-- Todas las respuestas llevan cabeceras de seguridad: **Content-Security-Policy** (solo recursos propios; imágenes de https; sin scripts en línea), `X-Frame-Options: DENY`, `nosniff`, 
-  `Referrer-Policy`, `Permissions-Policy` y, por HTTPS, `Strict-Transport-Security`.
-- Cada acceso es una **sesión** que se puede ver y cerrar: *Cuenta → Sesiones abiertas* lista dispositivo, dirección IP, cuándo entró y su última actividad, marca la actual y permite 
-  cerrar una o todas las demás; un administrador puede cerrar todas las de otro usuario en *Usuarios*. Cerrar una sesión surte efecto al instante (el token solo vale mientras 
-  exista su sesión), y las caducadas se limpian solas. Al actualizar desde una versión anterior hay que volver a entrar una vez.
-- Cambiar una contraseña cierra todas las demás sesiones de esa cuenta; restablecerla (administrador) o borrar al usuario también.
-- Las rutas locales solo valen dentro de `AUR_MEDIA_ROOTS`.
+- Serve the panel behind HTTPS if you open it outside your network. Do not expose it in the clear.
+- **Rate limits:** one address cannot exceed 1200 API requests per minute (`AUR_RATE_LIMIT_PER_MINUTE`, 0 = no limit; the health check and the
+  live log do not count), and the most sensitive or costly routes have their own, counted per person: changing password and turning off two-factor (10 per hour, so a stolen session cannot guess
+  passwords or codes), rotating the key (5 per hour), diagnostics (6 per minute), file uploads, backups, TMDb searches, etc. Past the limit the answer is 429 with the wait
+  time (`Retry-After`). Behind a trusted proxy each visitor's real address is counted. The login lockout (5 failures = 15 minutes) is separate.
+- Passwords use bcrypt, and tracker, host and qBittorrent keys are stored encrypted and never returned by the API.
+- After 5 failed attempts for one email (or 20 from one address) login waits 15 minutes. Behind a reverse proxy
+  all requests seem to come from one address: set the proxy's in `AUR_TRUSTED_PROXIES` (for example
+  `["172.18.0.0/16"]`) and the limit will count each visitor's real address (`X-Forwarded-For` header, only
+  trusted if the request comes from a proxy on that list). Without it, the limit is shared by all visitors.
+- The panel session uses an **`HttpOnly` cookie** (`SameSite=Strict`, and `Secure` over HTTPS, also behind a trusted proxy that says so): no script,
+  not even one injected into the page, can read it, unlike the earlier `localStorage` token (after upgrading you must sign in once again). As the browser sends it automatically,
+  every changing request authenticated by cookie must also carry the `X-AUR-CSRF` header and, if it has `Origin`, be same-site (CSRF protection). Scripts using
+  `Authorization: Bearer` or an API token do not use the cookie and are unaffected. The `token` returned by login is still there for them.
+- Every response carries security headers: **Content-Security-Policy** (own resources only; https images; no inline scripts), `X-Frame-Options: DENY`, `nosniff`,
+  `Referrer-Policy`, `Permissions-Policy` and, over HTTPS, `Strict-Transport-Security`.
+- Each sign-in is a **session** you can see and close: *Account → Open sessions* lists device, IP address, when it signed in and last activity, marks the current one and lets you
+  close one or all the others; an administrator can close all of another user's under *Users*. Closing a session takes effect immediately (the token only works while
+  its session exists), and expired ones are cleaned up. After upgrading from an earlier version you must sign in once again.
+- Changing a password closes all other sessions of that account; resetting it (administrator) or deleting the user does too.
+- Local paths are only accepted inside `AUR_MEDIA_ROOTS`.
 
-## Configuración (`.env`)
+## Configuration (`.env`)
 
-| Variable | Para qué |
+| Variable | Purpose |
 |---|---|
-| `AUR_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | Primer administrador; solo se usa si aún no hay usuarios |
-| `AUR_SECRET_KEY` | Clave fija para tokens y cifrado (si no, se genera en `/data`). Cambiarla invalida lo guardado |
-| `AUR_TRUSTED_PROXIES` | Direcciones o rangos de tus proxies inversos, como lista JSON, para que el límite de intentos de login use la IP real del visitante |
-| `AUR_PORT` / `AUR_BIND` | Puerto del panel (por defecto 8000) y dirección en la que se publica (por defecto `0.0.0.0`; `127.0.0.1` para dejarlo solo en esta máquina) |
-| `AUR_IMAGE` | Imagen publicada que usar en vez de construirla aquí |
-| `AUR_MAX_UPLOAD_GB` | Tamaño máximo de un vídeo subido desde el navegador (por defecto 50; 0 = sin límite) |
-| `AUR_RATE_LIMIT_PER_MINUTE` | Peticiones por minuto que puede hacer una misma dirección a la API (por defecto 1200; 0 = sin límite) |
-| `AUR_WORKERS` | Trabajos simultáneos |
-| `AUR_SEED_DEFAULTS` | `false` para que una instalación nueva empiece vacía, sin los trackers, plantillas y hosts predefinidos (por defecto `true`) |
-| `MEDIA_DIR` | Carpeta del equipo montada en `/media` |
+| `AUR_BOOTSTRAP_ADMIN_EMAIL` / `_PASSWORD` | First administrator; only used if there are no users yet |
+| `AUR_SECRET_KEY` | Fixed key for tokens and encryption (otherwise generated in `/data`). Changing it invalidates what is stored |
+| `AUR_TRUSTED_PROXIES` | Addresses or ranges of your reverse proxies, as a JSON list, so the login attempt limit uses the visitor's real IP |
+| `AUR_PORT` / `AUR_BIND` | Panel port (default 8000) and address it is published on (default `0.0.0.0`; `127.0.0.1` to keep it on this machine) |
+| `AUR_IMAGE` | Published image to use instead of building here |
+| `AUR_MAX_UPLOAD_GB` | Maximum size of a video uploaded from the browser (default 50; 0 = no limit) |
+| `AUR_RATE_LIMIT_PER_MINUTE` | API requests per minute from one address (default 1200; 0 = no limit) |
+| `AUR_WORKERS` | Simultaneous jobs |
+| `AUR_SEED_DEFAULTS` | `false` so a new installation starts empty, without the preset trackers, templates and hosts (default `true`) |
+| `MEDIA_DIR` | Host folder mounted at `/media` |
 
-Todos los ids y ajustes predefinidos (trackers, ids de UNIT3D y de juegos, plantillas, códigos de idioma, firma y ajustes generales) están en la carpeta [`backend/app/preset`](backend/app/preset): [`general.toml`](backend/app/preset/general.toml) y una subcarpeta con su `presets.toml` por cada tracker (para añadir uno basta con crear la suya). Se aplica a instalaciones nuevas y a trackers que añadas después; lo ya guardado en el panel no cambia.
+Every preset id and setting (trackers, UNIT3D and game ids, templates, language codes, signature and general settings) lives in the [`backend/app/preset`](backend/app/preset) folder: [`general.toml`](backend/app/preset/general.toml) and one subfolder with its `presets.toml` per tracker (adding one only takes creating its folder). It applies to new installations and to trackers added afterwards; what is already saved in the panel does not change.
 
-## Actualizar
+## Updating
 
 ```bash
 git pull
-docker compose up -d --build       # con imagen publicada: docker compose pull && docker compose up -d
+docker compose up -d --build       # with a published image: docker compose pull && docker compose up -d
 ```
 
-Esto **reinicia el contenedor**: hazlo cuando no haya trabajos en curso. Los trabajos
-sin terminar se reanudan solos. Los datos están en el volumen `aur-data`
-y en `MEDIA_DIR`, así que sobreviven. Para quitar todo: `docker compose down` (conserva los datos) o `docker compose down -v` (**borra también la base de datos y la clave secreta**).
+This **restarts the container**: do it when no jobs are running. Unfinished
+jobs resume by themselves. The data lives in the `aur-data` volume
+and in `MEDIA_DIR`, so it survives. To remove everything: `docker compose down` (keeps the data) or `docker compose down -v` (**also deletes the database and the secret key**).
 
-## Versiones
+## Versions
 
-Cada compilación sabe qué versión es: el pie del panel muestra la versión y el commit, y `GET /api/version` (con sesión) lo devuelve. Los cambios de cada versión están en
+Each build knows its version: the panel footer shows the version and commit, and `GET /api/version` (signed in) returns it. The changes in each version are in
 [`CHANGELOG.md`](CHANGELOG.md).
 
-## Límites conocidos
+## Known limits
 
-- Solo trackers **UNIT3D** y solo **qBittorrent**. Los ids de categoría, tipo y resolución son los de fábrica de UNIT3D;
-  si un sitio los numera distinto, se corrigen en la ficha del tracker (*Ajustes → Editar → Ids*).
-- Para sembrar, qBittorrent debe ver los archivos en la **misma ruta** que la app (`/media/…`).
-- Un tracker UNIT3D **reescribe el `.torrent`** que recibe (lo marca privado y le pone su `source`), y eso cambia su hash: solo su copia es reconocida por su announce. Por eso, tras una
-  subida correcta AutoUploadrr baja la copia del tracker (su enlace de descarga, solo si es de la misma dirección que el tracker) y siembra y ofrece **esa**; si no puede, avisa en el registro y
-  usa la generada, que puede no ser reconocida (en ese caso baja el `.torrent` de la web del tracker y comprueba en qBittorrent).
-- El host de imágenes **imgbox** no tiene API oficial: se sube siguiendo los mismos pasos que su web (página de inicio → token → envío), sin clave. Si imgbox cambia esos pasos la subida falla con un mensaje claro y se usa el siguiente host de la lista. **No se ha podido probar contra el servicio real** (cuando lo intenté devolvía «queue full»); solo contra un servidor simulado.
-- El registro de cada trabajo y los errores del panel y de la API están en español (incluidas las validaciones de formularios y el «no se pudo conectar»
-  del navegador). Los mensajes que devuelven servicios externos (un tracker, TMDb, Telegram, qBittorrent) se
-  muestran tal cual.
+- **UNIT3D** trackers only and **qBittorrent** only. Category, type and resolution ids are UNIT3D's defaults;
+  if a site numbers them differently, fix them on the tracker's page (*Settings → Edit → Ids*).
+- To seed, qBittorrent must see the files at the **same path** as the app (`/media/…`).
+- A UNIT3D tracker **rewrites the `.torrent`** it receives (marks it private and sets its `source`), which changes its hash: only its copy is recognised by its announce. So, after a
+  successful upload AutoUploadrr fetches the tracker's copy (its download link, only if it is on the same address as the tracker) and seeds and offers **that one**; if it cannot, it warns in the log and
+  uses the generated one, which may not be recognised (in that case get the `.torrent` from the tracker's website and check in qBittorrent).
+- The **imgbox** image host has no official API: uploads follow the same steps as its website (home page → token → submit), with no key. If imgbox changes those steps the upload fails with a clear message and the next host on the list is used. **It has not been tested against the real service** (when I tried it answered "queue full"); only against a simulated server.
+- Each job's log and the panel's and API's errors are written in Spanish (including form validation and the browser's connection
+  errors). Messages returned by external services (a tracker, TMDb, Telegram, qBittorrent) are
+  shown as they are.
 
-## Entorno de pruebas
+## Test environment
 
-Para probar AutoUploadrr con Radarr, Sonarr, qBittorrent y un tracker de mentira sin tocar tu instalación ni ningún tracker real, hay un Docker Compose aparte:
+To try AutoUploadrr with Radarr, Sonarr, qBittorrent and a fake tracker without touching your installation or any real tracker, there is a separate Docker Compose file:
 
 ```bash
-docker compose -f docker-compose.test.yml up -d --build      # el servicio `setup` lo conecta todo solo
-docker compose -f docker-compose.test.yml logs setup         # qué ha conectado y qué falta
+docker compose -f docker-compose.test.yml up -d --build      # the `setup` service connects everything
+docker compose -f docker-compose.test.yml logs setup         # what it connected and what is missing
 ```
 
-Panel en `http://localhost:8010`. Todo está explicado en [`test-env/README.md`](test-env/README.md): puertos, accesos, qué probar y cómo limpiarlo.
+Panel at `http://localhost:8010`. Everything is explained in [`test-env/README.md`](test-env/README.md) (in Spanish): ports, logins, what to try and how to clean up.
 
-## Licencia
+## License
 
-Copyright © 2026 [davbuild](https://github.com/davbuild), autor original.
+Copyright © 2026 [davbuild](https://github.com/davbuild), original author.
 
-[GPL-3.0 o posterior](LICENSE). Puedes usarlo, modificarlo y redistribuirlo; las versiones que distribuyas deben ir con su código y bajo la misma
-licencia. Con los términos adicionales de [`NOTICE`](NOTICE) (sección 7 de la GPL), toda copia o versión modificada debe conservar el nombre del
-autor original, en el código y en el pie del panel, e indicar que está modificada.
+[GPL-3.0 or later](LICENSE). You may use, modify and redistribute it; versions you distribute must come with their source and under the same
+license. Under the additional terms in [`NOTICE`](NOTICE) (section 7 of the GPL), every copy or modified version must keep the original
+author's name, in the source and at the foot of the panel, and state that it has been modified.
 
-## Desarrollo
+## Development
 
 ```bash
-cd backend  && uv sync --group dev && uv run ruff check . && uv run mypy app && uv run pytest -n auto   # API, pipeline y adaptadores
+cd backend  && uv sync --group dev && uv run ruff check . && uv run mypy app && uv run pytest -n auto   # API, pipeline and adapters
 cd frontend && npm install && npm run typecheck && npm test && npm run build  # panel (Vite + React)
 ```
 
-Las pruebas de extremo a extremo (`frontend/e2e`, Playwright) recorren el panel en Chromium contra una instancia desechable; cómo lanzarlas está en `frontend/e2e/README.md`.
+The end-to-end tests (`frontend/e2e`, Playwright) drive the panel in Chromium against a throwaway instance; how to run them is in `frontend/e2e/README.md`.
