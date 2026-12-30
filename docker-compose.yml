@@ -6,7 +6,7 @@
 services:
   autouploadrr:
     build: .
-    # AUR_IMAGE=<registry>/you/autouploadrr:0.4.0 uses a published image instead of building one here (then: docker compose pull)
+    # AUR_IMAGE (set in .env.example) is the published image, ghcr.io/davbuild/autouploadrr: `up -d` pulls it, `up -d --build` builds this code
     image: ${AUR_IMAGE:-autouploadrr:latest}
     container_name: autouploadrr
     restart: unless-stopped

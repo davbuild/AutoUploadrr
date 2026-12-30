@@ -19,7 +19,7 @@ docker compose up -d --build
 ```
 
 Abre `http://localhost:8000` (o el `AUR_PORT` de `.env`) y entra con el usuario de `.env`; **cambia la contraseña** en *Cuenta*. Ese usuario solo se crea mientras no
-haya ninguno. Para usar una imagen ya publicada en vez de construirla, pon `AUR_IMAGE` en `.env`.
+haya ninguno. `.env` ya apunta `AUR_IMAGE` a la imagen publicada: `docker compose up -d` (sin `--build`) la descarga en vez de construirla.
 
 ### Qué ajustar la primera vez
 
@@ -59,7 +59,7 @@ AUR_GID=1000
 
 Si prefieres no construir nada, [`docker-compose.example.yml`](docker-compose.example.yml) es un compose listo para usar con una **imagen publicada** (sin `build` ni `.env`),
 ya escrito con este estilo: cópialo como `docker-compose.yml` junto a tus otros contenedores, o pega su servicio en el compose de tu stack servarr (y activa su red `servarr`).
-Cambia las líneas marcadas con `<-`: el registro de la imagen, el usuario, el correo y la contraseña del primer administrador, y las rutas.
+Cambia las líneas marcadas con `<-`: el usuario, el correo y la contraseña del primer administrador, y las rutas.
 
 Antes de arrancar, crea la carpeta de datos y dale el dueño: `mkdir -p config/autouploadrr && chown 1000:1000 config/autouploadrr` (con `sudo` si hace falta). En el panel, qBittorrent
 (`http://qbittorrent:8080`, o la IP del NAS si va con `network_mode: host`) y las carpetas de biblioteca de Radarr y Sonarr (`/volume1/media/Peliculas` y `/Series`) se ponen con

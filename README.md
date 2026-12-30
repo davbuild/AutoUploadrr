@@ -19,7 +19,7 @@ docker compose up -d --build
 ```
 
 Open `http://localhost:8000` (or the `AUR_PORT` from `.env`) and sign in with the user from `.env`; **change the password** under *Account*. That user is only created while there
-are no users. To use a published image instead of building one, set `AUR_IMAGE` in `.env`.
+are no users. `.env` already points `AUR_IMAGE` at the published image: `docker compose up -d` (without `--build`) downloads it instead of building.
 
 ### What to adjust the first time
 
@@ -59,7 +59,7 @@ AUR_GID=1000
 
 If you would rather not build anything, [`docker-compose.example.yml`](docker-compose.example.yml) is a ready-made compose file for a **published image** (no `build`, no `.env`),
 written in this style: copy it as `docker-compose.yml` next to your other containers, or paste its service into your servarr stack's compose (and enable its `servarr` network).
-Change the lines marked with `<-`: the image registry, the user, the first administrator's email and password, and the paths.
+Change the lines marked with `<-`: the user, the first administrator's email and password, and the paths.
 
 Before starting, create the data folder and give it an owner: `mkdir -p config/autouploadrr && chown 1000:1000 config/autouploadrr` (with `sudo` if needed). In the panel, set qBittorrent
 (`http://qbittorrent:8080`, or the NAS IP if it uses `network_mode: host`) and the Radarr and Sonarr library folders (`/volume1/media/Movies` and `/Series`) with
