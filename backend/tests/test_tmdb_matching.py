@@ -23,10 +23,19 @@ KEY = "0123456789abcdef0123456789abcdef"
         ("Star Wars: A New Hope", "Star Wars: A New Hope"),                  # real subtitle is kept
         ("Movie (2010) [Latino]", "Movie (2010)"),                            # year kept, tag dropped
         ("Película Completa", "Película Completa"),                           # nothing left: fall back to the input
+        ("La Pelicula de Ana", "La Pelicula de Ana"),                        # the same words in a real title stay
+        ("Pelicula de Prueba", "Pelicula de Prueba"),
+        ("Free Guy", "Free Guy"),
+        ("Official Secrets", "Official Secrets"),
+        ("Big Buck Bunny Película Completa en español latino", "Big Buck Bunny"),
     ],
 )
 def test_clean_title(raw, expected):
     assert clean_title(raw) == expected
+
+
+def test_a_release_name_keeps_the_words_of_its_title():
+    assert parse_filename("La.Pelicula.de.Ana.2024.1080p.WEB-DL.mkv").title == "La Pelicula de Ana"
 
 
 def test_title_candidates_add_subtitle_free_variant():

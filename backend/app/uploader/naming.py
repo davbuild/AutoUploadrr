@@ -11,12 +11,17 @@ _ILLEGAL = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _SPACES = re.compile(r"\s+")
 
 
-# Words that YouTube-style titles add around the real name ("Big Buck Bunny | Película Completa").
+# Words that YouTube-style titles add around the real name ("Big Buck Bunny | Película Completa"). On their own they are also
+# ordinary title words ("Free Guy", "La película de Ana"), so they only come out of a title that carries one of the unmistakable
+# phrases below, or as a separate part made of nothing else ("Some Movie - HD").
 _NOISE = re.compile(
     r"\b(pel[ií]culas?|completa|completo|full\s*movie|full\s*hd|hd|4k|1080p|720p|official|oficial|"
     r"en\s+espa[nñ]ol|espa[nñ]ol|latino|subtitulad[ao]|gratis|free)\b",
     re.IGNORECASE,
 )
+_YOUTUBE = re.compile(r"\b(pel[ií]culas?\s+complet[ao]s?|full\s*movie|full\s*hd|en\s+espa[nñ]ol\s+latino)\b", re.IGNORECASE)
+_DASH = re.compile(r"\s+[-–—]\s+")
+_EDGES = " -–—_.,:"
 _YEAR_GROUP = re.compile(r"[\[(]\s*(?:19|20)\d{2}\s*[\])]")
 _BRACKETS = re.compile(r"[\[(][^\])]*[\])]")
 
@@ -26,8 +31,13 @@ def clean_title(raw: str) -> str:
     normalised = unicodedata.normalize("NFKC", raw)
     for segment in re.split(r"\s*\|\s*", normalised):  # first segment that survives cleaning wins
         text = _BRACKETS.sub(lambda m: m.group(0) if _YEAR_GROUP.fullmatch(m.group(0)) else " ", segment)
-        text = _NOISE.sub(" ", text)
-        text = _SPACES.sub(" ", text).strip(" -–—_.,:")
+        if _YOUTUBE.search(normalised):
+            text = _NOISE.sub(" ", text)
+        parts = _DASH.split(text)
+        kept = [part for part in parts if _NOISE.sub(" ", part).strip(_EDGES)]
+        if len(kept) < len(parts):
+            text = " - ".join(kept)
+        text = _SPACES.sub(" ", text).strip(_EDGES)
         if text:
             return text
     return raw.strip()
