@@ -1,5 +1,7 @@
 # AutoUploadrr
 
+**Español** · [English](README.en.md)
+
 Panel web para preparar y publicar releases en trackers UNIT3D a partir de archivos que ya tienes:
 metadatos de TMDb, capturas, MediaInfo, `.torrent`, subida y siembra en qBittorrent. Todo en un contenedor.
 
