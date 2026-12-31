@@ -66,6 +66,8 @@ jobs:
           # every architecture python:3.12-slim-bookworm is published for
           platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/386,linux/ppc64le
           push: ${{ github.event_name != 'pull_request' }}
+          # no attestation manifests: the package page lists them as "unknown/unknown"
+          provenance: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
