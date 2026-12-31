@@ -1,7 +1,7 @@
 # Changelog
 
-## [Sin publicar]
+## [Unreleased]
 
 ## [0.4.0]
 
-Primera versión pública.
+First public version.

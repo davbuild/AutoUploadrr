@@ -2,7 +2,7 @@
 
 **Español** · [English](README.md)
 
-[![Release](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdavbuild%2FAutoUploadrr%2Fmain%2Fbackend%2Fpyproject.toml&query=%24.project.version&prefix=v&label=release&color=007ec6&style=for-the-badge)](https://github.com/davbuild/AutoUploadrr/blob/main/CHANGELOG.md)
+[![Release](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fdavbuild%2FAutoUploadrr%2Fmain%2Fbackend%2Fpyproject.toml&query=%24.project.version&prefix=v&label=release&color=007ec6&style=for-the-badge)](https://github.com/davbuild/AutoUploadrr/releases)
 [![Docker](https://img.shields.io/badge/Docker-multi--arch-orange?style=for-the-badge)](https://github.com/davbuild/AutoUploadrr/pkgs/container/autouploadrr)
 [![Downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgithub.com%2Fipitio%2Fbackage%2Fraw%2Findex%2Fdavbuild%2FAutoUploadrr%2Fautouploadrr.json&query=%24.downloads&label=downloads&color=97971a&style=for-the-badge)](https://github.com/davbuild/AutoUploadrr/pkgs/container/autouploadrr)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/davbuild/?amount=1)
