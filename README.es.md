@@ -22,7 +22,8 @@ docker compose up -d
 ```
 
 Abre `http://localhost:8000` (o el `AUR_PORT` de `.env`) y entra con el usuario de `.env`; **cambia la contraseña** en *Cuenta*. Ese usuario solo se crea mientras no
-haya ninguno. `.env` ya apunta `AUR_IMAGE` a la imagen publicada, así que esto la descarga; añade `--build` para construirla desde este código.
+haya ninguno. `.env` ya apunta `AUR_IMAGE` a la imagen publicada, así que esto la descarga. Para construirla desde este código:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
 ### Qué ajustar la primera vez
 
@@ -437,7 +438,7 @@ Cada entrada lleva usuario, dirección IP (la real si configuraste `AUR_TRUSTED_
 | `AUR_SECRET_KEY` | Clave fija para tokens y cifrado (si no, se genera en `/data`). Cambiarla invalida lo guardado |
 | `AUR_TRUSTED_PROXIES` | Direcciones o rangos de tus proxies inversos, como lista JSON, para que el límite de intentos de login use la IP real del visitante |
 | `AUR_PORT` / `AUR_BIND` | Puerto del panel (por defecto 8000) y dirección en la que se publica (por defecto `0.0.0.0`; `127.0.0.1` para dejarlo solo en esta máquina) |
-| `AUR_IMAGE` | Imagen publicada que usar en vez de construirla aquí |
+| `AUR_IMAGE` | Imagen que ejecutar (por defecto `ghcr.io/davbuild/autouploadrr:latest`; fija una versión) |
 | `AUR_MAX_UPLOAD_GB` | Tamaño máximo de un vídeo subido desde el navegador (por defecto 50; 0 = sin límite) |
 | `AUR_RATE_LIMIT_PER_MINUTE` | Peticiones por minuto que puede hacer una misma dirección a la API (por defecto 1200; 0 = sin límite) |
 | `AUR_WORKERS` | Trabajos simultáneos |
@@ -450,7 +451,7 @@ Todos los ids y ajustes predefinidos (trackers, ids de UNIT3D y de juegos, plant
 
 ```bash
 git pull
-docker compose pull && docker compose up -d      # para construirla desde este código: docker compose up -d --build
+docker compose pull && docker compose up -d      # para construirla desde este código: ver docker-compose.build.yml
 ```
 
 Esto **reinicia el contenedor**: hazlo cuando no haya trabajos en curso. Los trabajos

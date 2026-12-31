@@ -1,13 +1,12 @@
 # AutoUploadrr: one container with the API and the panel. Quick start:
 #   cp .env.example .env      (set the first admin's email and password)
-#   docker compose up -d          (downloads the published image; add --build to build this code)
+#   docker compose up -d          (downloads the published image; to build this code see docker-compose.build.yml)
 # then open http://localhost:8000. Every setting below can be changed from .env; see the README.
 
 services:
   autouploadrr:
-    build: .
-    # AUR_IMAGE (set in .env.example) is the published image, ghcr.io/davbuild/autouploadrr: `up -d` pulls it, `up -d --build` builds this code
-    image: ${AUR_IMAGE:-autouploadrr:latest}
+    # The published image; set AUR_IMAGE in .env to pin a version (ghcr.io/davbuild/autouploadrr:0.4.0)
+    image: ${AUR_IMAGE:-ghcr.io/davbuild/autouploadrr:latest}
     container_name: autouploadrr
     restart: unless-stopped
     init: true                  # reaps the ffmpeg child processes

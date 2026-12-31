@@ -12,3 +12,5 @@ frontend/dist
 backend/tests
 test-env/
 docker-compose.test.yml
+
+config/

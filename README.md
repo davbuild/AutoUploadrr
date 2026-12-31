@@ -22,7 +22,8 @@ docker compose up -d
 ```
 
 Open `http://localhost:8000` (or the `AUR_PORT` from `.env`) and sign in with the user from `.env`; **change the password** under *Account*. That user is only created while there
-are no users. `.env` already points `AUR_IMAGE` at the published image, so this downloads it; add `--build` to build it from this code instead.
+are no users. `.env` already points `AUR_IMAGE` at the published image, so this downloads it. To build it from this code instead:
+`docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
 ### What to adjust the first time
 
@@ -437,7 +438,7 @@ Each entry has user, IP address (the real one if you set `AUR_TRUSTED_PROXIES`) 
 | `AUR_SECRET_KEY` | Fixed key for tokens and encryption (otherwise generated in `/data`). Changing it invalidates what is stored |
 | `AUR_TRUSTED_PROXIES` | Addresses or ranges of your reverse proxies, as a JSON list, so the login attempt limit uses the visitor's real IP |
 | `AUR_PORT` / `AUR_BIND` | Panel port (default 8000) and address it is published on (default `0.0.0.0`; `127.0.0.1` to keep it on this machine) |
-| `AUR_IMAGE` | Published image to use instead of building here |
+| `AUR_IMAGE` | Image to run (default `ghcr.io/davbuild/autouploadrr:latest`; pin a version) |
 | `AUR_MAX_UPLOAD_GB` | Maximum size of a video uploaded from the browser (default 50; 0 = no limit) |
 | `AUR_RATE_LIMIT_PER_MINUTE` | API requests per minute from one address (default 1200; 0 = no limit) |
 | `AUR_WORKERS` | Simultaneous jobs |
@@ -450,7 +451,7 @@ Every preset id and setting (trackers, UNIT3D and game ids, templates, language 
 
 ```bash
 git pull
-docker compose pull && docker compose up -d      # building from this code instead: docker compose up -d --build
+docker compose pull && docker compose up -d      # building from this code instead: see docker-compose.build.yml
 ```
 
 This **restarts the container**: do it when no jobs are running. Unfinished

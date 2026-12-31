@@ -18,3 +18,6 @@ test-env/media/
 
 # CodeGraph local index
 .codegraph/
+
+# app data when AUR_DATA points inside the project (database and secret key)
+config/
