@@ -1,0 +1,39 @@
+name: Downloads badge
+
+# GitHub has no API for the download count of a container image, so this reads the total from the package page once a day
+# and publishes it for shields.io in the `badges` branch (one file, one commit, rewritten every time).
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  push:
+    branches: [main]
+    paths: [".github/workflows/downloads.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  badge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish the total downloads of the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          set -euo pipefail
+          name="${GITHUB_REPOSITORY#*/}"
+          page="$(curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/pkgs/container/${name,,}")"
+          # fails, and leaves the last published number, if GitHub changes the page
+          total="$(grep -A1 'Total downloads' <<<"$page" | grep -oP 'title="\K[0-9]+' | head -n1)"
+
+          git init -q badges && cd badges
+          printf '{"schemaVersion":1,"label":"downloads","message":"%s","color":"97971a"}\n' "$total" > downloads.json
+          git add downloads.json
+          git -c user.name="$GITHUB_REPOSITORY_OWNER" \
+              -c user.email="$OWNER_ID+$GITHUB_REPOSITORY_OWNER@users.noreply.github.com" \
+              commit -qm "downloads: $total"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:badges
